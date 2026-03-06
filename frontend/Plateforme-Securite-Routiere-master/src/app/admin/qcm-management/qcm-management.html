@@ -1,0 +1,128 @@
+<div class="container-fluid py-4">
+    <!-- Header -->
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div>
+            <h2 class="mb-1"><i class="bi bi-patch-question me-2"></i>Gestion des QCM</h2>
+            <p class="text-muted mb-0">{{ total }} QCM au total</p>
+        </div>
+        <a routerLink="/admin/qcm/create" class="btn btn-primary">
+            <i class="bi bi-plus-lg me-1"></i>Nouveau QCM
+        </a>
+    </div>
+
+    <!-- Alerts -->
+    <div *ngIf="error" class="alert alert-danger alert-dismissible fade show">
+        {{ error }}
+        <button type="button" class="btn-close" (click)="error=''"></button>
+    </div>
+    <div *ngIf="success" class="alert alert-success alert-dismissible fade show">
+        {{ success }}
+        <button type="button" class="btn-close" (click)="success=''"></button>
+    </div>
+
+    <!-- Filters -->
+    <div class="card mb-4">
+        <div class="card-body">
+            <div class="row g-3">
+                <div class="col-md-4">
+                    <label class="form-label">Catégorie</label>
+                    <select class="form-select" [(ngModel)]="filterCategory" (change)="onFilter()">
+                        <option value="">Toutes</option>
+                        <option value="code_route">Code de la route</option>
+                        <option value="signalisation">Signalisation</option>
+                        <option value="securite">Sécurité routière</option>
+                        <option value="conduite">Conduite</option>
+                        <option value="general">Général</option>
+                    </select>
+                </div>
+                <div class="col-md-4">
+                    <label class="form-label">Statut</label>
+                    <select class="form-select" [(ngModel)]="filterPublished" (change)="onFilter()">
+                        <option value="">Tous</option>
+                        <option value="true">Publié</option>
+                        <option value="false">Brouillon</option>
+                    </select>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Table -->
+    <div class="card">
+        <div class="card-body p-0">
+            <div *ngIf="loading" class="text-center py-5">
+                <div class="spinner-border text-primary" role="status"></div>
+            </div>
+
+            <div class="table-responsive" *ngIf="!loading">
+                <table class="table table-hover mb-0">
+                    <thead class="table-light">
+                        <tr>
+                            <th>Titre</th>
+                            <th>Catégorie</th>
+                            <th>Difficulté</th>
+                            <th>Questions</th>
+                            <th>Durée</th>
+                            <th>Score min.</th>
+                            <th>Résultats</th>
+                            <th>Statut</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr *ngFor="let qcm of qcms">
+                            <td class="fw-semibold">{{ qcm.title }}</td>
+                            <td>{{ qcm.category }}</td>
+                            <td><span [class]="getDifficultyBadge(qcm.difficulty)">{{ qcm.difficulty }}</span></td>
+                            <td>{{ qcm.questions_count }}</td>
+                            <td>{{ qcm.duration_minutes }} min</td>
+                            <td>{{ qcm.pass_score }}%</td>
+                            <td>{{ qcm.results_count }}</td>
+                            <td>
+                                <div class="form-check form-switch">
+                                    <input class="form-check-input" type="checkbox" [checked]="qcm.is_published"
+                                        (change)="togglePublish(qcm)">
+                                    <label class="form-check-label small">{{ qcm.is_published ? 'Publié' : 'Brouillon'
+                                        }}</label>
+                                </div>
+                            </td>
+                            <td>
+                                <div class="btn-group btn-group-sm">
+                                    <a [routerLink]="['/admin/qcm/edit', qcm.id]" class="btn btn-outline-primary"
+                                        title="Modifier">
+                                        <i class="bi bi-pencil"></i>
+                                    </a>
+                                    <button class="btn btn-outline-danger" (click)="deleteQcm(qcm)" title="Supprimer">
+                                        <i class="bi bi-trash"></i>
+                                    </button>
+                                </div>
+                            </td>
+                        </tr>
+                        <tr *ngIf="qcms.length === 0">
+                            <td colspan="9" class="text-center text-muted py-4">Aucun QCM trouvé</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- Pagination -->
+        <div class="card-footer d-flex justify-content-between align-items-center" *ngIf="pages > 1">
+            <small class="text-muted">Page {{ page }} / {{ pages }}</small>
+            <nav>
+                <ul class="pagination pagination-sm mb-0">
+                    <li class="page-item" [class.disabled]="page === 1">
+                        <a class="page-link" (click)="goPage(page - 1)">«</a>
+                    </li>
+                    <li class="page-item" *ngFor="let p of [].constructor(pages); let i = index"
+                        [class.active]="page === i + 1">
+                        <a class="page-link" (click)="goPage(i + 1)">{{ i + 1 }}</a>
+                    </li>
+                    <li class="page-item" [class.disabled]="page === pages">
+                        <a class="page-link" (click)="goPage(page + 1)">»</a>
+                    </li>
+                </ul>
+            </nav>
+        </div>
+    </div>
+</div>

@@ -1,0 +1,129 @@
+<div class="cours-page">
+  <!-- Page Header -->
+  <div class="page-header">
+    <div class="container">
+      <div class="header-content">
+        <div class="header-text">
+          <span class="header-badge">
+            <i class="fas fa-graduation-cap"></i> {{ 'COURSES.BADGE' | translate }}
+          </span>
+          <h1>{{ 'COURSES.TITLE' | translate }}</h1>
+          <p>{{ 'COURSES.SUBTITLE' | translate }}</p>
+        </div>
+        <div class="header-stats">
+          <div class="stat">
+            <span class="stat-number">{{ courses().length }}</span>
+            <span class="stat-label">{{ 'COURSES.COURSES_LABEL' | translate }}</span>
+          </div>
+          <div class="stat">
+            <span class="stat-number">5000+</span>
+            <span class="stat-label">{{ 'COURSES.LEARNERS_LABEL' | translate }}</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Filters Section -->
+  <div class="filters-section">
+    <div class="container">
+      <div class="filters-wrapper">
+        <div class="search-box">
+          <i class="fas fa-search"></i>
+          <input 
+            type="text" 
+            [placeholder]="'COURSES.SEARCH_PLACEHOLDER' | translate" 
+            [value]="searchQuery()"
+            (input)="onSearch($event)"
+          />
+        </div>
+        <div class="filter-selects">
+          <select (change)="onCategoryChange($event)" [value]="selectedCategory()">
+            @for (cat of categories; track cat.value) {
+              <option [value]="cat.value">{{ cat.label | translate }}</option>
+            }
+          </select>
+          <select (change)="onLevelChange($event)" [value]="selectedLevel()">
+            @for (level of levels; track level.value) {
+              <option [value]="level.value">{{ level.label | translate }}</option>
+            }
+          </select>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Courses Grid -->
+  <div class="courses-section">
+    <div class="container">
+      @if (filteredCourses().length > 0) {
+        <div class="courses-grid">
+          @for (course of filteredCourses(); track course.id) {
+            <div class="course-card">
+              <div class="course-image" [class]="'bg-' + course.image">
+                @if (course.progress !== undefined) {
+                  <div class="enrolled-badge">
+                    <i class="fas fa-check-circle"></i> {{ 'COURSES.ENROLLED' | translate }}
+                  </div>
+                }
+                <div class="course-level">{{ getLevelLabel(course.level) | translate }}</div>
+              </div>
+              <div class="course-content">
+                <div class="course-category">{{ course.category | titlecase }}</div>
+                <h3 class="course-title">{{ course.title }}</h3>
+                <p class="course-description">{{ course.description }}</p>
+                
+                <div class="course-meta">
+                  <span><i class="fas fa-play-circle"></i> {{ course.lessons }} {{ 'COURSES.LESSONS' | translate }}</span>
+                  <span><i class="fas fa-clock"></i> {{ course.duration }}</span>
+                </div>
+
+                <div class="course-instructor">
+                  <div class="instructor-avatar">{{ course.instructor.charAt(0) }}</div>
+                  <span>{{ course.instructor }}</span>
+                </div>
+
+                @if (course.progress !== undefined) {
+                  <div class="course-progress">
+                    <div class="progress-info">
+                      <span>{{ 'COURSES.PROGRESS' | translate }}</span>
+                      <span>{{ course.progress }}%</span>
+                    </div>
+                    <div class="progress-bar">
+                      <div class="progress-fill" [style.width.%]="course.progress"></div>
+                    </div>
+                  </div>
+                }
+
+                <div class="course-footer">
+                  <div class="course-rating">
+                    <div class="stars">
+                      @for (star of getStars(course.rating); track $index) {
+                        <i class="fas fa-star" [class.filled]="star === 1"></i>
+                      }
+                    </div>
+                    <span class="rating-value">{{ course.rating }}</span>
+                    <span class="students-count">({{ course.students }})</span>
+                  </div>
+                  <a [routerLink]="['/cours', course.id]" class="course-btn">
+                    @if (course.progress !== undefined) {
+                      {{ 'COURSES.CONTINUE' | translate }} <i class="fas fa-arrow-right"></i>
+                    } @else {
+                      {{ 'COURSES.VIEW_COURSE' | translate }} <i class="fas fa-arrow-right"></i>
+                    }
+                  </a>
+                </div>
+              </div>
+            </div>
+          }
+        </div>
+      } @else {
+        <div class="no-results">
+          <i class="fas fa-search"></i>
+          <h3>{{ 'COURSES.NO_RESULTS' | translate }}</h3>
+          <p>{{ 'COURSES.NO_RESULTS_DESC' | translate }}</p>
+        </div>
+      }
+    </div>
+  </div>
+</div>

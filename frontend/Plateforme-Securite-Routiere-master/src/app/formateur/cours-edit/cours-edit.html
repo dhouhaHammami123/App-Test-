@@ -1,0 +1,75 @@
+<div class="container py-4">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h2><i class="bi bi-pencil-square me-2"></i>Modifier le cours</h2>
+        <a routerLink="/formateur/cours" class="btn btn-outline-secondary">
+            <i class="bi bi-arrow-left me-1"></i>Retour
+        </a>
+    </div>
+
+    <div *ngIf="loading" class="text-center py-5">
+        <div class="spinner-border text-primary"></div>
+    </div>
+
+    <div *ngIf="error" class="alert alert-danger alert-dismissible fade show">
+        {{ error }}<button type="button" class="btn-close" (click)="error=''"></button>
+    </div>
+    <div *ngIf="success" class="alert alert-success alert-dismissible fade show">
+        {{ success }}<button type="button" class="btn-close" (click)="success=''"></button>
+    </div>
+
+    <div class="card" *ngIf="course && !loading">
+        <div class="card-body">
+            <div class="row g-3">
+                <div class="col-12">
+                    <label class="form-label">Titre *</label>
+                    <input type="text" class="form-control" [(ngModel)]="course.title">
+                </div>
+                <div class="col-12">
+                    <label class="form-label">Description</label>
+                    <textarea class="form-control" rows="2" [(ngModel)]="course.description"></textarea>
+                </div>
+                <div class="col-md-4">
+                    <label class="form-label">Catégorie</label>
+                    <select class="form-select" [(ngModel)]="course.category">
+                        <option value="conduite">Conduite</option>
+                        <option value="securite">Sécurité</option>
+                        <option value="secours">Premiers secours</option>
+                        <option value="signalisation">Signalisation</option>
+                        <option value="general">Général</option>
+                    </select>
+                </div>
+                <div class="col-md-4">
+                    <label class="form-label">Niveau</label>
+                    <select class="form-select" [(ngModel)]="course.level">
+                        <option value="debutant">Débutant</option>
+                        <option value="intermediaire">Intermédiaire</option>
+                        <option value="avance">Avancé</option>
+                    </select>
+                </div>
+                <div class="col-md-4">
+                    <label class="form-label">Durée</label>
+                    <input type="text" class="form-control" [(ngModel)]="course.duration">
+                </div>
+                <div class="col-md-6">
+                    <label class="form-label">URL image</label>
+                    <input type="text" class="form-control" [(ngModel)]="course.image_url">
+                </div>
+                <div class="col-md-6">
+                    <label class="form-label">URL vidéo</label>
+                    <input type="text" class="form-control" [(ngModel)]="course.video_url">
+                </div>
+                <div class="col-12">
+                    <label class="form-label">Contenu du cours</label>
+                    <textarea class="form-control" rows="12" [(ngModel)]="course.content"></textarea>
+                </div>
+            </div>
+        </div>
+        <div class="card-footer d-flex justify-content-end gap-2">
+            <a routerLink="/formateur/cours" class="btn btn-secondary">Annuler</a>
+            <button class="btn btn-primary" (click)="save()" [disabled]="saving">
+                <span *ngIf="saving" class="spinner-border spinner-border-sm me-1"></span>
+                {{ saving ? 'Enregistrement…' : 'Enregistrer' }}
+            </button>
+        </div>
+    </div>
+</div>

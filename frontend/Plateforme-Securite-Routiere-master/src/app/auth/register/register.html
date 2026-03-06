@@ -1,0 +1,175 @@
+<div class="auth-container">
+  <!-- Left Side - Form -->
+  <div class="auth-form-container">
+    <div class="auth-form-wrapper">
+      <div class="mobile-logo">
+        <a routerLink="/" class="logo">
+          <div class="logo-icon">
+            <i class="fas fa-shield-alt"></i>
+          </div>
+          <span class="logo-title">{{ 'FOOTER.BRAND_TITLE' | translate }}</span>
+        </a>
+      </div>
+
+      <div class="form-header">
+        <h2>{{ 'AUTH.REGISTER_TITLE' | translate }}</h2>
+        <p>{{ 'AUTH.REGISTER_SUBTITLE' | translate }}</p>
+      </div>
+
+      <!-- Error Message -->
+      @if (errorMessage()) {
+      <div class="alert alert-error">
+        <i class="fas fa-exclamation-circle"></i>
+        {{ errorMessage() }}
+      </div>
+      }
+
+      <form class="auth-form" (ngSubmit)="onSubmit()">
+        <!-- Name Fields -->
+        <div class="form-row">
+          <div class="form-group">
+            <label for="firstName" class="form-label">{{ 'AUTH.FIRST_NAME' | translate }}</label>
+            <div class="input-wrapper">
+              <i class="fas fa-user input-icon"></i>
+              <input type="text" id="firstName" class="form-control" [placeholder]="'AUTH.FIRST_NAME' | translate"
+                [(ngModel)]="firstName" name="firstName" required>
+            </div>
+          </div>
+          <div class="form-group">
+            <label for="lastName" class="form-label">{{ 'AUTH.LAST_NAME' | translate }}</label>
+            <div class="input-wrapper">
+              <i class="fas fa-user input-icon"></i>
+              <input type="text" id="lastName" class="form-control" [placeholder]="'AUTH.LAST_NAME' | translate"
+                [(ngModel)]="lastName" name="lastName" required>
+            </div>
+          </div>
+        </div>
+
+        <!-- Email Field -->
+        <div class="form-group">
+          <label for="email" class="form-label">{{ 'AUTH.EMAIL' | translate }}</label>
+          <div class="input-wrapper">
+            <i class="fas fa-envelope input-icon"></i>
+            <input type="email" id="email" class="form-control" placeholder="exemple@email.com" [(ngModel)]="email"
+              name="email" required>
+          </div>
+        </div>
+
+        <!-- Role Selection -->
+        <div class="form-group">
+          <label for="role" class="form-label">{{ 'USERS.ROLE' | translate }}</label>
+          <div class="role-selector">
+            <label class="role-option" [class.selected]="role === 'apprenant'">
+              <input type="radio" name="role" value="apprenant" [(ngModel)]="role">
+              <div class="role-content">
+                <i class="fas fa-graduation-cap"></i>
+                <span>{{ 'USERS.ROLE_LEARNER' | translate }}</span>
+              </div>
+            </label>
+            <label class="role-option" [class.selected]="role === 'formateur'">
+              <input type="radio" name="role" value="formateur" [(ngModel)]="role">
+              <div class="role-content">
+                <i class="fas fa-chalkboard-teacher"></i>
+                <span>{{ 'USERS.ROLE_TRAINER' | translate }}</span>
+              </div>
+            </label>
+          </div>
+        </div>
+
+        <!-- Password Field -->
+        <div class="form-group">
+          <label for="password" class="form-label">{{ 'AUTH.PASSWORD' | translate }}</label>
+          <div class="input-wrapper">
+            <i class="fas fa-lock input-icon"></i>
+            <input [type]="hidePassword() ? 'password' : 'text'" id="password" class="form-control with-toggle"
+              placeholder="••••••••" [(ngModel)]="password" name="password" required>
+            <button type="button" class="toggle-password" (click)="togglePasswordVisibility()">
+              <i [class]="hidePassword() ? 'fas fa-eye' : 'fas fa-eye-slash'"></i>
+            </button>
+          </div>
+        </div>
+
+        <!-- Confirm Password Field -->
+        <div class="form-group">
+          <label for="confirmPassword" class="form-label">{{ 'AUTH.CONFIRM_PASSWORD' | translate }}</label>
+          <div class="input-wrapper">
+            <i class="fas fa-lock input-icon"></i>
+            <input [type]="hideConfirmPassword() ? 'password' : 'text'" id="confirmPassword"
+              class="form-control with-toggle" placeholder="••••••••" [(ngModel)]="confirmPassword"
+              name="confirmPassword" required>
+            <button type="button" class="toggle-password" (click)="toggleConfirmPasswordVisibility()">
+              <i [class]="hideConfirmPassword() ? 'fas fa-eye' : 'fas fa-eye-slash'"></i>
+            </button>
+          </div>
+        </div>
+
+        <!-- Terms Checkbox -->
+        <div class="form-group">
+          <label class="checkbox-wrapper">
+            <input type="checkbox" [(ngModel)]="acceptTerms" name="acceptTerms" required>
+            <span class="checkmark"></span>
+            {{ 'FOOTER.TERMS' | translate }} & {{ 'FOOTER.PRIVACY' | translate }}
+          </label>
+        </div>
+
+        <!-- Submit Button -->
+        <button type="submit" class="btn-submit" [class.loading]="isLoading()" [disabled]="!acceptTerms">
+          @if (isLoading()) {
+          <span class="spinner"></span>
+          {{ 'COMMON.LOADING' | translate }}
+          } @else {
+          <i class="fas fa-user-plus"></i>
+          {{ 'AUTH.REGISTER_BUTTON' | translate }}
+          }
+        </button>
+      </form>
+
+      <!-- Social Register -->
+      <div class="social-divider">
+        <span>{{ 'AUTH.OR_CONTINUE' | translate }}</span>
+      </div>
+
+      <div class="social-buttons">
+        <button type="button" class="social-btn google" (click)="onGoogleRegister()">
+          <i class="fab fa-google"></i>
+          Google
+        </button>
+        <div id="google-btn-container"></div>
+      </div>
+
+      <!-- Login Link -->
+      <div class="auth-footer">
+        <p>{{ 'AUTH.HAS_ACCOUNT' | translate }} <a routerLink="/auth/login">{{ 'AUTH.LOGIN_LINK' | translate }}</a></p>
+      </div>
+    </div>
+  </div>
+
+  <!-- Right Side - Branding -->
+  <div class="auth-branding">
+    <div class="branding-content">
+      <div class="branding-message">
+        <h1>{{ 'HOME.HERO.CTA_PRIMARY' | translate }}</h1>
+        <p>{{ 'HOME.CTA.SUBTITLE' | translate }}</p>
+      </div>
+      <div class="branding-stats">
+        <div class="stat">
+          <span class="stat-value">1500+</span>
+          <span class="stat-label">{{ 'HOME.STATS.LEARNERS' | translate }}</span>
+        </div>
+        <div class="stat">
+          <span class="stat-value">50+</span>
+          <span class="stat-label">{{ 'HOME.STATS.COURSES' | translate }}</span>
+        </div>
+        <div class="stat">
+          <span class="stat-value">95%</span>
+          <span class="stat-label">{{ 'HOME.STATS.SATISFACTION' | translate }}</span>
+        </div>
+      </div>
+    </div>
+    <div class="branding-decoration">
+      <div class="shape shape-1"></div>
+      <div class="shape shape-2"></div>
+      <div class="shape shape-3"></div>
+    </div>
+  </div>
+</div>

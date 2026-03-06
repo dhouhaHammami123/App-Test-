@@ -1,0 +1,95 @@
+<div class="container-fluid py-4">
+    <h2 class="mb-4"><i class="bi bi-file-earmark-text me-2"></i>Gestion des documents</h2>
+
+    <!-- Alerts -->
+    <div *ngIf="error" class="alert alert-danger alert-dismissible fade show">
+        {{ error }}<button type="button" class="btn-close" (click)="error=''"></button>
+    </div>
+    <div *ngIf="success" class="alert alert-success alert-dismissible fade show">
+        {{ success }}<button type="button" class="btn-close" (click)="success=''"></button>
+    </div>
+
+    <!-- Upload Card -->
+    <div class="card mb-4">
+        <div class="card-header">
+            <h5 class="mb-0"><i class="bi bi-upload me-2"></i>Uploader un document</h5>
+        </div>
+        <div class="card-body">
+            <div class="row g-3 align-items-end">
+                <div class="col-md-5">
+                    <label class="form-label">Fichier (txt, pdf, docx)</label>
+                    <input type="file" class="form-control" accept=".txt,.pdf,.docx" (change)="onFileSelect($event)">
+                </div>
+                <div class="col-md-3">
+                    <label class="form-label">Langue</label>
+                    <select class="form-select" [(ngModel)]="uploadLang">
+                        <option value="fr">Français</option>
+                        <option value="ar">Arabe</option>
+                    </select>
+                </div>
+                <div class="col-md-4">
+                    <button class="btn btn-primary" (click)="upload()" [disabled]="!selectedFile || uploading">
+                        <span *ngIf="uploading" class="spinner-border spinner-border-sm me-1"></span>
+                        <i class="bi bi-cloud-upload me-1" *ngIf="!uploading"></i>
+                        {{ uploading ? 'Upload en cours…' : 'Uploader' }}
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Filter -->
+    <div class="d-flex justify-content-between align-items-center mb-3">
+        <h5 class="mb-0">Documents ({{ documents.length }})</h5>
+        <select class="form-select w-auto" [(ngModel)]="filterLang" (change)="load()">
+            <option value="">Toutes les langues</option>
+            <option value="fr">Français</option>
+            <option value="ar">Arabe</option>
+        </select>
+    </div>
+
+    <!-- Documents Table -->
+    <div class="card">
+        <div class="card-body p-0">
+            <div *ngIf="loading" class="text-center py-5">
+                <div class="spinner-border text-primary"></div>
+            </div>
+            <div class="table-responsive" *ngIf="!loading">
+                <table class="table table-hover mb-0">
+                    <thead class="table-light">
+                        <tr>
+                            <th>Document</th>
+                            <th>Langue</th>
+                            <th>Type</th>
+                            <th>Taille</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr *ngFor="let doc of documents">
+                            <td>
+                                <i class="bi me-2" [ngClass]="getExtIcon(doc.extension)"></i>
+                                {{ doc.name }}
+                            </td>
+                            <td>
+                                <span class="badge" [ngClass]="doc.language === 'fr' ? 'bg-primary' : 'bg-success'">
+                                    {{ doc.language === 'fr' ? 'Français' : 'Arabe' }}
+                                </span>
+                            </td>
+                            <td>{{ doc.extension }}</td>
+                            <td>{{ formatSize(doc.size) }}</td>
+                            <td>
+                                <button class="btn btn-sm btn-outline-danger" (click)="deleteDoc(doc)">
+                                    <i class="bi bi-trash"></i>
+                                </button>
+                            </td>
+                        </tr>
+                        <tr *ngIf="documents.length === 0">
+                            <td colspan="5" class="text-center text-muted py-4">Aucun document</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>

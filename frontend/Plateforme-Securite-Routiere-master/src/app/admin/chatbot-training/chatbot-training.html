@@ -1,0 +1,136 @@
+<div class="container-fluid py-4">
+    <h2 class="mb-4"><i class="bi bi-robot me-2"></i>Entraînement du Chatbot</h2>
+
+    <div *ngIf="error" class="alert alert-danger alert-dismissible fade show">
+        {{ error }}<button type="button" class="btn-close" (click)="error=''"></button>
+    </div>
+    <div *ngIf="success" class="alert alert-success alert-dismissible fade show">
+        {{ success }}<button type="button" class="btn-close" (click)="success=''"></button>
+    </div>
+
+    <!-- Stats Cards -->
+    <div *ngIf="loading" class="text-center py-5">
+        <div class="spinner-border text-primary"></div>
+    </div>
+
+    <div class="row g-4 mb-4" *ngIf="stats && !loading">
+        <div class="col-md-3">
+            <div class="card text-center">
+                <div class="card-body">
+                    <i class="bi bi-files display-4 text-primary"></i>
+                    <h3 class="mt-2">{{ stats.documents?.total || 0 }}</h3>
+                    <p class="text-muted mb-0">Documents total</p>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card text-center">
+                <div class="card-body">
+                    <i class="bi bi-flag display-4 text-info"></i>
+                    <h3 class="mt-2">{{ stats.documents?.fr || 0 }} FR / {{ stats.documents?.ar || 0 }} AR</h3>
+                    <p class="text-muted mb-0">Par langue</p>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card text-center">
+                <div class="card-body">
+                    <i class="bi bi-hdd display-4 text-warning"></i>
+                    <h3 class="mt-2">{{ formatSize(stats.documents?.total_size_bytes || 0) }}</h3>
+                    <p class="text-muted mb-0">Taille totale</p>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card text-center">
+                <div class="card-body">
+                    <i class="bi bi-diagram-3 display-4 text-success"></i>
+                    <h3 class="mt-2">{{ stats.vector_store?.total_chunks || '—' }}</h3>
+                    <p class="text-muted mb-0">Chunks vectorisés</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Ingestion -->
+    <div class="card mb-4">
+        <div class="card-header">
+            <h5 class="mb-0"><i class="bi bi-gear me-2"></i>Lancer l'ingestion</h5>
+        </div>
+        <div class="card-body">
+            <p class="text-muted">
+                L'ingestion lit tous les documents (txt, pdf, docx) du dossier <code>data/documents/</code>,
+                les découpe en chunks, puis les vectorise dans Pinecone pour le chatbot RAG.
+            </p>
+            <div class="d-flex align-items-center gap-3">
+                <button class="btn btn-warning btn-lg" (click)="startIngestion()" [disabled]="ingesting">
+                    <span *ngIf="ingesting" class="spinner-border spinner-border-sm me-2"></span>
+                    <i class="bi bi-lightning me-1" *ngIf="!ingesting"></i>
+                    {{ ingesting ? 'Ingestion en cours…' : 'Lancer l\'ingestion' }}
+                </button>
+                <a routerLink="/admin/documents" class="btn btn-outline-secondary">
+                    <i class="bi bi-folder me-1"></i>Gérer les documents
+                </a>
+            </div>
+        </div>
+    </div>
+
+    <!-- Ingestion Result -->
+    <div class="card" *ngIf="ingestResult">
+        <div class="card-header bg-success text-white">
+            <h5 class="mb-0"><i class="bi bi-check-circle me-2"></i>Résultat de l'ingestion</h5>
+        </div>
+        <div class="card-body">
+            <p><strong>Statut :</strong> {{ ingestResult.status }}</p>
+            <p><strong>Message :</strong> {{ ingestResult.message }}</p>
+            <div *ngIf="ingestResult.stats">
+                <p><strong>Chunks vectorisés :</strong> {{ ingestResult.stats.total_chunks }}</p>
+                <p><strong>Index Pinecone :</strong> {{ ingestResult.stats.collection_name }}</p>
+                <p><strong>Modèle embeddings :</strong> {{ ingestResult.stats.embedding_model }}</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- How it works -->
+    <div class="card mt-4">
+        <div class="card-header">
+            <h5 class="mb-0"><i class="bi bi-info-circle me-2"></i>Comment ça marche ?</h5>
+        </div>
+        <div class="card-body">
+            <div class="row">
+                <div class="col-md-3 text-center mb-3">
+                    <div class="rounded-circle bg-primary bg-opacity-10 d-inline-flex align-items-center justify-content-center"
+                        style="width:60px;height:60px">
+                        <i class="bi bi-upload fs-4 text-primary"></i>
+                    </div>
+                    <h6 class="mt-2">1. Upload</h6>
+                    <small class="text-muted">Uploadez vos documents (FR/AR)</small>
+                </div>
+                <div class="col-md-3 text-center mb-3">
+                    <div class="rounded-circle bg-warning bg-opacity-10 d-inline-flex align-items-center justify-content-center"
+                        style="width:60px;height:60px">
+                        <i class="bi bi-scissors fs-4 text-warning"></i>
+                    </div>
+                    <h6 class="mt-2">2. Découpage</h6>
+                    <small class="text-muted">Les documents sont découpés en chunks</small>
+                </div>
+                <div class="col-md-3 text-center mb-3">
+                    <div class="rounded-circle bg-success bg-opacity-10 d-inline-flex align-items-center justify-content-center"
+                        style="width:60px;height:60px">
+                        <i class="bi bi-diagram-3 fs-4 text-success"></i>
+                    </div>
+                    <h6 class="mt-2">3. Vectorisation</h6>
+                    <small class="text-muted">Embeddings multilingues MiniLM</small>
+                </div>
+                <div class="col-md-3 text-center mb-3">
+                    <div class="rounded-circle bg-info bg-opacity-10 d-inline-flex align-items-center justify-content-center"
+                        style="width:60px;height:60px">
+                        <i class="bi bi-chat-dots fs-4 text-info"></i>
+                    </div>
+                    <h6 class="mt-2">4. Chatbot RAG</h6>
+                    <small class="text-muted">Le chatbot utilise les chunks pour répondre</small>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>

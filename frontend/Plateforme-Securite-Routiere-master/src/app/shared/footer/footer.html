@@ -1,0 +1,89 @@
+<footer class="footer">
+  <div class="footer-main">
+    <div class="footer-container">
+      <!-- Brand Section -->
+      <div class="footer-brand">
+        <div class="brand-logo">
+          <div class="logo-icon">
+            <i class="fas fa-shield-alt"></i>
+          </div>
+          <div class="logo-text">
+            <span class="logo-title">{{ 'FOOTER.BRAND_TITLE' | translate }}</span>
+            <span class="logo-subtitle">{{ 'FOOTER.BRAND_SUBTITLE' | translate }}</span>
+          </div>
+        </div>
+        <p class="brand-description">
+          {{ 'FOOTER.DESCRIPTION' | translate }}
+        </p>
+        <div class="social-links">
+          <a href="#" class="social-link" aria-label="Facebook">
+            <i class="fab fa-facebook-f"></i>
+          </a>
+          <a href="#" class="social-link" aria-label="Twitter">
+            <i class="fab fa-twitter"></i>
+          </a>
+          <a href="#" class="social-link" aria-label="Instagram">
+            <i class="fab fa-instagram"></i>
+          </a>
+          <a href="#" class="social-link" aria-label="YouTube">
+            <i class="fab fa-youtube"></i>
+          </a>
+        </div>
+      </div>
+
+      <!-- Quick Links -->
+      <div class="footer-links">
+        <h4>{{ 'FOOTER.QUICK_LINKS' | translate }}</h4>
+        <ul>
+          <li><a routerLink="/">{{ 'NAV.HOME' | translate }}</a></li>
+          <li><a routerLink="/presentation">{{ 'NAV.PRESENTATION' | translate }}</a></li>
+          <li><a routerLink="/cours">{{ 'NAV.COURSES' | translate }}</a></li>
+          <li><a routerLink="/qcm">{{ 'FOOTER.QCM_TESTS' | translate }}</a></li>
+          <li><a routerLink="/about">{{ 'FOOTER.ABOUT' | translate }}</a></li>
+        </ul>
+      </div>
+
+      <!-- Resources -->
+      <div class="footer-links">
+        <h4>{{ 'FOOTER.RESOURCES' | translate }}</h4>
+        <ul>
+          <li><a routerLink="/cours">{{ 'FOOTER.ROAD_CODE' | translate }}</a></li>
+          <li><a routerLink="/cours">{{ 'FOOTER.SIGNAGE' | translate }}</a></li>
+          <li><a routerLink="/cours">{{ 'FOOTER.DRIVING_RULES' | translate }}</a></li>
+          <li><a routerLink="/cours">{{ 'FOOTER.FIRST_AID' | translate }}</a></li>
+          <li><a routerLink="/chatbot">{{ 'FOOTER.AI_ASSISTANT' | translate }}</a></li>
+        </ul>
+      </div>
+
+      <!-- Contact -->
+      <div class="footer-contact">
+        <h4>{{ 'NAV.CONTACT' | translate }}</h4>
+        <ul class="contact-list">
+          <li>
+            <i class="fas fa-map-marker-alt"></i>
+            <span>Rue Ahmed Skolli - Immeuble Alambra 2<br>1er étage - 3027 - Sfax</span>
+          </li>
+          <li>
+            <i class="fas fa-phone"></i>
+            <a href="tel:+21620412543">+216 20 412 543</a>
+          </li>
+          <li>
+            <i class="fas fa-envelope"></i>
+            <a href="mailto:tsecuriteroutiere.sfax@gmail.com">tsecuriteroutiere.sfax&#64;gmail.com</a>
+          </li>
+        </ul>
+      </div>
+    </div>
+  </div>
+
+  <!-- Footer Bottom -->
+  <div class="footer-bottom">
+    <div class="footer-container">
+      <p>&copy; {{ currentYear }} {{ 'FOOTER.COPYRIGHT' | translate }}</p>
+      <div class="footer-bottom-links">
+        <a routerLink="/privacy">{{ 'FOOTER.PRIVACY' | translate }}</a>
+        <a routerLink="/terms">{{ 'FOOTER.TERMS' | translate }}</a>
+      </div>
+    </div>
+  </div>
+</footer>

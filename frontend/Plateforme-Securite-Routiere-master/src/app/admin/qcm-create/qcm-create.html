@@ -1,0 +1,108 @@
+<div class="container py-4">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h2><i class="bi bi-plus-circle me-2"></i>Créer un QCM</h2>
+        <a routerLink="/admin/qcm" class="btn btn-outline-secondary">
+            <i class="bi bi-arrow-left me-1"></i>Retour
+        </a>
+    </div>
+
+    <div *ngIf="error" class="alert alert-danger alert-dismissible fade show">
+        {{ error }}
+        <button type="button" class="btn-close" (click)="error=''"></button>
+    </div>
+
+    <!-- Meta -->
+    <div class="card mb-4">
+        <div class="card-header">
+            <h5 class="mb-0">Informations générales</h5>
+        </div>
+        <div class="card-body">
+            <div class="row g-3">
+                <div class="col-12">
+                    <label class="form-label">Titre *</label>
+                    <input type="text" class="form-control" [(ngModel)]="title"
+                        placeholder="Ex: QCM Signalisation routière">
+                </div>
+                <div class="col-12">
+                    <label class="form-label">Description</label>
+                    <textarea class="form-control" rows="2" [(ngModel)]="description"
+                        placeholder="Description optionnelle"></textarea>
+                </div>
+                <div class="col-md-3">
+                    <label class="form-label">Catégorie</label>
+                    <select class="form-select" [(ngModel)]="category">
+                        <option value="code_route">Code de la route</option>
+                        <option value="signalisation">Signalisation</option>
+                        <option value="securite">Sécurité routière</option>
+                        <option value="conduite">Conduite</option>
+                        <option value="general">Général</option>
+                    </select>
+                </div>
+                <div class="col-md-3">
+                    <label class="form-label">Difficulté</label>
+                    <select class="form-select" [(ngModel)]="difficulty">
+                        <option value="facile">Facile</option>
+                        <option value="moyen">Moyen</option>
+                        <option value="difficile">Difficile</option>
+                    </select>
+                </div>
+                <div class="col-md-3">
+                    <label class="form-label">Durée (min)</label>
+                    <input type="number" class="form-control" [(ngModel)]="duration_minutes" min="1" max="120">
+                </div>
+                <div class="col-md-3">
+                    <label class="form-label">Score min. (%)</label>
+                    <input type="number" class="form-control" [(ngModel)]="pass_score" min="0" max="100">
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Questions -->
+    <div class="card mb-3" *ngFor="let q of questions; let qi = index">
+        <div class="card-header d-flex justify-content-between align-items-center bg-light">
+            <h6 class="mb-0">Question {{ qi + 1 }}</h6>
+            <button class="btn btn-sm btn-outline-danger" (click)="removeQuestion(qi)" *ngIf="questions.length > 1">
+                <i class="bi bi-trash"></i>
+            </button>
+        </div>
+        <div class="card-body">
+            <div class="mb-3">
+                <input type="text" class="form-control" [(ngModel)]="q.text" placeholder="Texte de la question *">
+            </div>
+            <div class="mb-3">
+                <input type="text" class="form-control form-control-sm" [(ngModel)]="q.explanation"
+                    placeholder="Explication (affichée après correction)">
+            </div>
+
+            <!-- Answers -->
+            <label class="form-label small text-muted">Réponses (cochez la bonne réponse)</label>
+            <div class="input-group mb-2" *ngFor="let a of q.answers; let ai = index">
+                <div class="input-group-text">
+                    <input type="radio" [name]="'correct_' + qi" [checked]="a.is_correct" (change)="setCorrect(qi, ai)">
+                </div>
+                <input type="text" class="form-control" [(ngModel)]="a.text" [placeholder]="'Réponse ' + (ai + 1)">
+                <button class="btn btn-outline-danger btn-sm" (click)="removeAnswer(qi, ai)"
+                    *ngIf="q.answers.length > 2">
+                    <i class="bi bi-x-lg"></i>
+                </button>
+            </div>
+            <button class="btn btn-sm btn-outline-secondary" (click)="addAnswer(qi)" *ngIf="q.answers.length < 6">
+                <i class="bi bi-plus me-1"></i>Ajouter une réponse
+            </button>
+        </div>
+    </div>
+
+    <button class="btn btn-outline-primary mb-4" (click)="addQuestion()">
+        <i class="bi bi-plus-lg me-1"></i>Ajouter une question
+    </button>
+
+    <!-- Submit -->
+    <div class="d-flex justify-content-end gap-2">
+        <a routerLink="/admin/qcm" class="btn btn-secondary">Annuler</a>
+        <button class="btn btn-primary" (click)="save()" [disabled]="saving">
+            <span *ngIf="saving" class="spinner-border spinner-border-sm me-1"></span>
+            {{ saving ? 'Enregistrement…' : 'Créer le QCM' }}
+        </button>
+    </div>
+</div>

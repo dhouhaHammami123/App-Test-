@@ -1,0 +1,180 @@
+<div class="apprenant-dashboard">
+  <!-- Welcome Header -->
+  <div class="dashboard-welcome">
+    <div class="welcome-content">
+      <h1>Bonjour, {{ userName }} ! 👋</h1>
+      <p>Continuez votre apprentissage et devenez un conducteur responsable.</p>
+    </div>
+    <div class="quick-actions">
+      <a routerLink="/cours" class="quick-btn primary">
+        <i class="fas fa-play-circle"></i> Continuer
+      </a>
+      <a routerLink="/qcm" class="quick-btn secondary">
+        <i class="fas fa-clipboard-list"></i> Passer un QCM
+      </a>
+    </div>
+  </div>
+
+  <!-- Progress Stats -->
+  <div class="stats-grid">
+    @for (stat of progressStats; track stat.label) {
+    <div class="stat-card" [ngClass]="'stat-' + stat.color">
+      <div class="stat-icon">
+        <i [class]="stat.icon"></i>
+      </div>
+      <div class="stat-content">
+        <span class="stat-value">
+          {{ stat.value }}{{ stat.suffix || '' }}
+          @if (stat.total) {
+          <span class="stat-total">/ {{ stat.total }}</span>
+          }
+        </span>
+        <span class="stat-label">{{ stat.label }}</span>
+      </div>
+      @if (stat.total) {
+      <div class="stat-progress">
+        <div class="progress-ring">
+          <svg viewBox="0 0 36 36">
+            <path class="ring-bg" d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831" />
+            <path class="ring-fill" [style.stroke-dasharray]="(stat.value / stat.total * 100) + ', 100'"
+              d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831" />
+          </svg>
+        </div>
+      </div>
+      }
+    </div>
+    }
+  </div>
+
+  <!-- Main Content Grid -->
+  <div class="content-grid">
+    <!-- Current Courses -->
+    <div class="section-card courses-section">
+      <div class="section-header">
+        <h2><i class="fas fa-graduation-cap"></i> Mes cours en cours</h2>
+        <a routerLink="/apprenant/cours" class="view-all">Voir tous <i class="fas fa-arrow-right"></i></a>
+      </div>
+      <div class="courses-list">
+        @for (course of currentCourses(); track course.id) {
+        <div class="course-card-horizontal">
+          <div class="course-image" [ngClass]="'bg-' + course.image">
+            <div class="course-progress-badge">{{ course.progress }}%</div>
+          </div>
+          <div class="course-details">
+            <h3>{{ course.title }}</h3>
+            <div class="course-meta">
+              <span><i class="fas fa-book"></i> {{ course.completed }}/{{ course.lessons }} leçons</span>
+              <span><i class="fas fa-clock"></i> {{ course.duration }}</span>
+            </div>
+            <div class="course-progress-bar">
+              <div class="progress-fill" [style.width.%]="course.progress"
+                [style.background]="getProgressColor(course.progress)"></div>
+            </div>
+          </div>
+          <a [routerLink]="['/cours', course.id]" class="continue-btn">
+            <i class="fas fa-play"></i>
+          </a>
+        </div>
+        }
+      </div>
+    </div>
+
+    <!-- Weekly Activity Chart -->
+    <div class="section-card chart-section">
+      <div class="section-header">
+        <h2><i class="fas fa-chart-line"></i> Activité cette semaine</h2>
+      </div>
+      <div class="chart-container">
+        <canvas baseChart [data]="weeklyChartData" [options]="weeklyChartOptions" type="line">
+        </canvas>
+      </div>
+      <div class="chart-summary">
+        <div class="summary-item">
+          <span class="summary-value">7h 45min</span>
+          <span class="summary-label">Temps total</span>
+        </div>
+        <div class="summary-item">
+          <span class="summary-value">+23%</span>
+          <span class="summary-label">vs semaine dernière</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Bottom Grid -->
+  <div class="bottom-grid">
+    <!-- Recent QCM Results -->
+    <div class="section-card qcm-section">
+      <div class="section-header">
+        <h2><i class="fas fa-clipboard-check"></i> Derniers QCM</h2>
+        <a routerLink="/apprenant/qcm-resultat" class="view-all">Historique <i class="fas fa-arrow-right"></i></a>
+      </div>
+      <div class="qcm-list">
+        @for (qcm of recentQcm; track qcm.title) {
+        <div class="qcm-item" [class.passed]="qcm.passed" [class.failed]="!qcm.passed">
+          <div class="qcm-status">
+            <i [class]="qcm.passed ? 'fas fa-check-circle' : 'fas fa-times-circle'"></i>
+          </div>
+          <div class="qcm-info">
+            <span class="qcm-title">{{ qcm.title }}</span>
+            <span class="qcm-date">{{ qcm.date }}</span>
+          </div>
+          <div class="qcm-score">
+            <span class="score-value">{{ qcm.score }}%</span>
+            <span class="score-detail">{{ qcm.correct }}/{{ qcm.total }}</span>
+          </div>
+        </div>
+        }
+      </div>
+    </div>
+
+    <!-- Skills Chart -->
+    <div class="section-card skills-section">
+      <div class="section-header">
+        <h2><i class="fas fa-chart-radar"></i> Mes compétences</h2>
+      </div>
+      <div class="radar-container">
+        <canvas baseChart [data]="skillsChartData" [options]="skillsChartOptions" type="radar">
+        </canvas>
+      </div>
+    </div>
+
+    <!-- Recommended Courses -->
+    <div class="section-card recommendations-section">
+      <div class="section-header">
+        <h2><i class="fas fa-lightbulb"></i> Recommandé pour vous</h2>
+      </div>
+      <div class="recommended-list">
+        @for (course of recommendedCourses; track course.id) {
+        <div class="recommended-card">
+          <div class="recommended-content">
+            <h4>{{ course.title }}</h4>
+            <p>{{ course.description }}</p>
+            <div class="recommended-meta">
+              <span class="level-badge">{{ course.level }}</span>
+              <span><i class="fas fa-clock"></i> {{ course.duration }}</span>
+            </div>
+          </div>
+          <a [routerLink]="['/cours', course.id]" class="start-btn">Commencer</a>
+        </div>
+        }
+      </div>
+    </div>
+  </div>
+
+  <!-- Chatbot CTA -->
+  <div class="chatbot-cta">
+    <div class="cta-content">
+      <div class="cta-icon">
+        <i class="fas fa-robot"></i>
+      </div>
+      <div class="cta-text">
+        <h3>Besoin d'aide ?</h3>
+        <p>Notre assistant intelligent répond à toutes vos questions sur la sécurité routière.</p>
+      </div>
+    </div>
+    <a routerLink="/chatbot" class="cta-btn">
+      <i class="fas fa-comments"></i> Discuter avec l'assistant
+    </a>
+  </div>
+</div>

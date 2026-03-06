@@ -1,0 +1,211 @@
+<div class="chatbot-page">
+  <div class="chat-container">
+    <!-- Chat Header -->
+    <div class="chat-header">
+      <div class="bot-info">
+        <div class="bot-avatar">
+          <i class="fas fa-robot"></i>
+        </div>
+        <div class="bot-details">
+          <h2>Assistant Sécurité Routière</h2>
+          <span class="status"><i class="fas fa-circle"></i> En ligne</span>
+        </div>
+      </div>
+      <div class="header-actions">
+        <button class="header-btn" title="Historique" (click)="toggleConversations()">
+          <i class="fas fa-history"></i>
+        </button>
+        <button class="header-btn" title="Nouvelle conversation" (click)="newConversation()">
+          <i class="fas fa-redo-alt"></i>
+        </button>
+      </div>
+    </div>
+
+    <!-- Conversations Sidebar -->
+    @if (showConversations()) {
+    <div class="conversations-panel">
+      <div class="conversations-header">
+        <h3>Historique</h3>
+        <button class="close-btn" (click)="toggleConversations()"><i class="fas fa-times"></i></button>
+      </div>
+      <div class="conversations-list">
+        @for (conv of conversations(); track conv.id) {
+        <div class="conversation-item" (click)="loadConversation(conv.id)"
+          [class.active]="conv.id === currentConversationId">
+          <i class="fas fa-comment-dots"></i>
+          <span>{{ conv.title }}</span>
+          <button class="delete-conv-btn" (click)="deleteConversation(conv.id, $event)"><i
+              class="fas fa-trash-alt"></i></button>
+        </div>
+        }
+      </div>
+    </div>
+    }
+
+    <!-- Chat Messages -->
+    <div class="messages-container" #messagesContainer>
+      <div class="messages-wrapper">
+        @for (message of messages(); track message.id) {
+        <div class="message-row" [class.user]="message.sender === 'user'" [class.bot]="message.sender === 'bot'">
+          @if (message.sender === 'bot') {
+          <div class="message-avatar">
+            <i class="fas fa-robot"></i>
+          </div>
+          }
+          <div class="message-bubble">
+            @if (message.isTyping) {
+            <div class="typing-indicator">
+              <span></span>
+              <span></span>
+              <span></span>
+            </div>
+            } @else {
+            @if (message.imageUrl) {
+            <div class="uploaded-image">
+              <img [src]="message.imageUrl" alt="Image uploadée" />
+            </div>
+            }
+            <div class="message-content" [innerHTML]="message.content | slice:0:5000"></div>
+            @if (message.signs && message.signs.length > 0) {
+            <div class="signs-container">
+              @for (sign of message.signs; track sign.name) {
+              <div class="sign-card">
+                @if (sign.image_svg) {
+                <div class="sign-image" [innerHTML]="sanitizeSvg(sign.image_svg)"></div>
+                }
+                <div class="sign-info">
+                  <strong>{{ sign.name }}</strong>
+                  <small>{{ sign.category }}</small>
+                </div>
+              </div>
+              }
+            </div>
+            }
+            <div class="message-time">
+              {{ formatTime(message.timestamp) }}
+              @if (message.sender === 'bot') {
+              <button class="tts-btn" (click)="speakMessage(message.content)"
+                [title]="isSpeaking() ? 'Arrêter' : 'Écouter'">
+                <i [class]="isSpeaking() ? 'fas fa-volume-mute' : 'fas fa-volume-up'"></i>
+              </button>
+              }
+            </div>
+            @if (message.sender === 'bot' && message.feedbackGiven !== undefined) {
+            <div class="feedback-buttons">
+              <button class="feedback-btn" [class.active]="message.feedbackGiven === 'positive'"
+                [disabled]="message.feedbackGiven !== null" (click)="giveFeedback(message, true)"
+                title="Utile">👍</button>
+              <button class="feedback-btn" [class.active]="message.feedbackGiven === 'negative'"
+                [disabled]="message.feedbackGiven !== null" (click)="giveFeedback(message, false)"
+                title="Pas utile">👎</button>
+            </div>
+            }
+            }
+          </div>
+          @if (message.sender === 'user') {
+          <div class="message-avatar user-avatar">
+            <i class="fas fa-user"></i>
+          </div>
+          }
+        </div>
+        }
+      </div>
+
+      <!-- Suggested Questions (show only if few messages) -->
+      @if (messages().length < 3) { <div class="suggestions-section">
+        <p class="suggestions-title">Questions suggérées :</p>
+        <div class="suggestions-grid">
+          @for (question of suggestedQuestions; track question.text) {
+          <button class="suggestion-btn" (click)="selectQuestion(question.text)">
+            <i [class]="question.icon"></i>
+            <span>{{ question.text }}</span>
+          </button>
+          }
+        </div>
+    </div>
+    }
+  </div>
+
+  <!-- Chat Input -->
+  <div class="chat-input-area">
+    <input type="file" #imageInput accept="image/*" (change)="onImageSelected($event)" style="display:none" />
+    <div class="input-wrapper">
+      <button class="attach-btn" title="Envoyer une image de panneau" (click)="triggerImageUpload()"
+        [disabled]="isLoading()">
+        <i class="fas fa-camera"></i>
+      </button>
+      <button class="mic-btn" [ngClass]="{'recording': isRecording()}" title="Parler" (click)="toggleRecording()"
+        [disabled]="isLoading()">
+        <i [class]="isRecording() ? 'fas fa-stop' : 'fas fa-microphone'"></i>
+      </button>
+      <textarea [(ngModel)]="userMessage" (keypress)="onKeyPress($event)"
+        placeholder="Posez votre question sur la sécurité routière..." rows="1" [disabled]="isLoading()"></textarea>
+      <button class="send-btn" (click)="sendMessage()" [disabled]="!userMessage.trim() || isLoading()">
+        @if (isLoading()) {
+        <i class="fas fa-spinner fa-spin"></i>
+        } @else {
+        <i class="fas fa-paper-plane"></i>
+        }
+      </button>
+    </div>
+    @if (isRecording()) {
+    <p class="recording-hint"><i class="fas fa-circle recording-dot"></i> Parlez maintenant...</p>
+    }
+    <p class="input-hint">
+      <i class="fas fa-info-circle"></i>
+      Ce chatbot utilise l'IA pour vous aider. Les informations fournies sont à titre indicatif.
+    </p>
+  </div>
+</div>
+
+<!-- Side Info Panel -->
+<div class="info-panel">
+  <div class="info-card">
+    <div class="info-icon">
+      <i class="fas fa-lightbulb"></i>
+    </div>
+    <h3>Conseils d'utilisation</h3>
+    <ul>
+      <li>Posez des questions claires et précises</li>
+      <li>Utilisez des mots-clés comme "priorité", "vitesse", "panneau"</li>
+      <li>Demandez des explications sur les règles du code</li>
+    </ul>
+  </div>
+
+  <div class="info-card">
+    <div class="info-icon warning">
+      <i class="fas fa-exclamation-triangle"></i>
+    </div>
+    <h3>Numéros d'urgence</h3>
+    <div class="emergency-numbers">
+      <div class="emergency-item">
+        <i class="fas fa-phone-alt"></i>
+        <span>Police : <strong>190</strong></span>
+      </div>
+      <div class="emergency-item">
+        <i class="fas fa-ambulance"></i>
+        <span>SAMU : <strong>198</strong></span>
+      </div>
+      <div class="emergency-item">
+        <i class="fas fa-fire-extinguisher"></i>
+        <span>Pompiers : <strong>198</strong></span>
+      </div>
+    </div>
+  </div>
+
+  <div class="info-card">
+    <div class="info-icon success">
+      <i class="fas fa-book-reader"></i>
+    </div>
+    <h3>Ressources</h3>
+    <div class="resource-links">
+      <a href="/apprenant/cours" class="resource-link">
+        <i class="fas fa-graduation-cap"></i> Suivre nos cours
+      </a>
+      <a href="/apprenant/qcm" class="resource-link">
+        <i class="fas fa-clipboard-list"></i> Passer un QCM
+      </a>
+    </div>
+  </div>
+</div>
+</div>

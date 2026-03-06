@@ -1,0 +1,52 @@
+<div class="container py-4">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div>
+            <h2><i class="bi bi-patch-question me-2"></i>Quiz disponibles</h2>
+            <p class="text-muted mb-0">Testez vos connaissances en sécurité routière</p>
+        </div>
+        <select class="form-select w-auto" [(ngModel)]="selectedCategory" (change)="onCategoryChange()">
+            <option value="">Toutes les catégories</option>
+            <option value="code_route">Code de la route</option>
+            <option value="signalisation">Signalisation</option>
+            <option value="securite">Sécurité routière</option>
+            <option value="conduite">Conduite</option>
+            <option value="general">Général</option>
+        </select>
+    </div>
+
+    <div *ngIf="error" class="alert alert-danger">{{ error }}</div>
+
+    <div *ngIf="loading" class="text-center py-5">
+        <div class="spinner-border text-primary"></div>
+    </div>
+
+    <div class="row g-4" *ngIf="!loading">
+        <div class="col-md-6 col-lg-4" *ngFor="let qcm of filtered">
+            <div class="card h-100 shadow-sm">
+                <div class="card-body d-flex flex-column">
+                    <div class="d-flex justify-content-between mb-2">
+                        <span class="badge" [ngClass]="getDifficultyClass(qcm.difficulty)">{{ qcm.difficulty }}</span>
+                        <small class="text-muted">{{ qcm.category }}</small>
+                    </div>
+                    <h5 class="card-title">{{ qcm.title }}</h5>
+                    <p class="card-text text-muted small flex-grow-1">{{ qcm.description || 'Aucune description' }}</p>
+                    <div class="d-flex justify-content-between align-items-center text-muted small mb-3">
+                        <span><i class="bi bi-question-circle me-1"></i>{{ qcm.questions_count }} questions</span>
+                        <span><i class="bi bi-clock me-1"></i>{{ qcm.duration_minutes }} min</span>
+                        <span><i class="bi bi-bar-chart me-1"></i>{{ qcm.pass_score }}%</span>
+                    </div>
+                    <a [routerLink]="['/apprenant/qcm', qcm.id]" class="btn btn-primary w-100">
+                        <i class="bi bi-play-fill me-1"></i>Commencer le quiz
+                    </a>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-12" *ngIf="filtered.length === 0">
+            <div class="text-center text-muted py-5">
+                <i class="bi bi-inbox display-4"></i>
+                <p class="mt-2">Aucun quiz disponible pour le moment</p>
+            </div>
+        </div>
+    </div>
+</div>

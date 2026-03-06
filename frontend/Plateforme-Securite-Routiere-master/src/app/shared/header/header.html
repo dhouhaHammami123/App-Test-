@@ -1,0 +1,145 @@
+<header class="header" [class.scrolled]="true">
+  <div class="header-container">
+    <!-- Logo -->
+    <a routerLink="/" class="logo">
+      <div class="logo-icon">
+        <i class="fas fa-shield-alt"></i>
+      </div>
+      <div class="logo-text">
+        <span class="logo-title">{{ currentLang() === 'fr' ? 'Sécurité Routière' : 'السلامة المرورية' }}</span>
+        <span class="logo-subtitle">{{ currentLang() === 'fr' ? 'Tunisie' : 'تونس' }}</span>
+      </div>
+    </a>
+
+    <!-- Navigation Desktop -->
+    <nav class="nav-desktop">
+      <a routerLink="/" routerLinkActive="active" [routerLinkActiveOptions]="{exact: true}" class="nav-link">
+        <i class="fas fa-home"></i>
+        {{ 'NAV.HOME' | translate }}
+      </a>
+      <a routerLink="/presentation" routerLinkActive="active" class="nav-link">
+        <i class="fas fa-info-circle"></i>
+        {{ 'NAV.PRESENTATION' | translate }}
+      </a>
+      <a routerLink="/apprenant/cours" routerLinkActive="active" class="nav-link">
+        <i class="fas fa-book-open"></i>
+        {{ 'NAV.COURSES' | translate }}
+      </a>
+      <a routerLink="/apprenant/qcm" routerLinkActive="active" class="nav-link">
+        <i class="fas fa-clipboard-check"></i>
+        {{ 'NAV.QCM' | translate }}
+      </a>
+      <a routerLink="/apprenant/chatbot" routerLinkActive="active" class="nav-link">
+        <i class="fas fa-robot"></i>
+        Chatbot
+      </a>
+      <a routerLink="/contact" routerLinkActive="active" class="nav-link">
+        <i class="fas fa-envelope"></i>
+        {{ 'NAV.CONTACT' | translate }}
+      </a>
+    </nav>
+
+    <!-- Actions -->
+    <div class="header-actions">
+      <!-- Language Switcher -->
+      <div class="lang-switcher">
+        <button class="lang-btn" [class.active]="currentLang() === 'fr'" (click)="switchLanguage('fr')">
+          FR
+        </button>
+        <button class="lang-btn" [class.active]="currentLang() === 'ar'" (click)="switchLanguage('ar')">
+          عر
+        </button>
+      </div>
+
+      <!-- Auth Buttons -->
+      @if (!isAuthenticated()) {
+      <a routerLink="/auth/login" class="btn-login">
+        <i class="fas fa-sign-in-alt"></i>
+        {{ 'NAV.LOGIN' | translate }}
+      </a>
+      <a routerLink="/auth/register" class="btn-register">
+        <i class="fas fa-user-plus"></i>
+        {{ 'NAV.REGISTER' | translate }}
+      </a>
+      } @else {
+      <div class="user-menu">
+        <a [routerLink]="getDashboardRoute()" class="btn-dashboard">
+          <i class="fas fa-tachometer-alt"></i>
+          Dashboard
+        </a>
+        <button class="btn-user" [matMenuTriggerFor]="userMenu">
+          <i class="fas fa-user-circle"></i>
+          <span class="user-name">{{ currentUser()?.username }}</span>
+          <i class="fas fa-chevron-down"></i>
+        </button>
+        <mat-menu #userMenu="matMenu">
+          <a mat-menu-item [routerLink]="getDashboardRoute()">
+            <i class="fas fa-tachometer-alt"></i> Dashboard
+          </a>
+          <a mat-menu-item routerLink="/apprenant/profile">
+            <i class="fas fa-user"></i> Profil
+          </a>
+          <button mat-menu-item (click)="logout()">
+            <i class="fas fa-sign-out-alt"></i> Déconnexion
+          </button>
+        </mat-menu>
+      </div>
+      }
+
+      <!-- Mobile Menu Toggle -->
+      <button class="mobile-toggle" (click)="toggleMenu()">
+        <i [class]="isMenuOpen() ? 'fas fa-times' : 'fas fa-bars'"></i>
+      </button>
+    </div>
+  </div>
+
+  <!-- Mobile Navigation -->
+  <nav class="nav-mobile" [class.open]="isMenuOpen()">
+    <a routerLink="/" routerLinkActive="active" [routerLinkActiveOptions]="{exact: true}" class="nav-link"
+      (click)="toggleMenu()">
+      <i class="fas fa-home"></i>
+      {{ 'NAV.HOME' | translate }}
+    </a>
+    <a routerLink="/presentation" routerLinkActive="active" class="nav-link" (click)="toggleMenu()">
+      <i class="fas fa-info-circle"></i>
+      {{ 'NAV.PRESENTATION' | translate }}
+    </a>
+    <a routerLink="/apprenant/cours" routerLinkActive="active" class="nav-link" (click)="toggleMenu()">
+      <i class="fas fa-book-open"></i>
+      {{ 'NAV.COURSES' | translate }}
+    </a>
+    <a routerLink="/apprenant/qcm" routerLinkActive="active" class="nav-link" (click)="toggleMenu()">
+      <i class="fas fa-clipboard-check"></i>
+      {{ 'NAV.QCM' | translate }}
+    </a>
+    <a routerLink="/apprenant/chatbot" routerLinkActive="active" class="nav-link" (click)="toggleMenu()">
+      <i class="fas fa-robot"></i>
+      Chatbot
+    </a>
+    <a routerLink="/contact" routerLinkActive="active" class="nav-link" (click)="toggleMenu()">
+      <i class="fas fa-envelope"></i>
+      {{ 'NAV.CONTACT' | translate }}
+    </a>
+    <div class="mobile-auth">
+      @if (!isAuthenticated()) {
+      <a routerLink="/auth/login" class="btn-login" (click)="toggleMenu()">
+        <i class="fas fa-sign-in-alt"></i>
+        {{ 'NAV.LOGIN' | translate }}
+      </a>
+      <a routerLink="/auth/register" class="btn-register" (click)="toggleMenu()">
+        <i class="fas fa-user-plus"></i>
+        {{ 'NAV.REGISTER' | translate }}
+      </a>
+      } @else {
+      <a [routerLink]="getDashboardRoute()" class="btn-login" (click)="toggleMenu()">
+        <i class="fas fa-tachometer-alt"></i>
+        Dashboard
+      </a>
+      <button class="btn-register" (click)="logout(); toggleMenu()">
+        <i class="fas fa-sign-out-alt"></i>
+        Déconnexion
+      </button>
+      }
+    </div>
+  </nav>
+</header>

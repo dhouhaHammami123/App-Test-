@@ -1,0 +1,166 @@
+<div class="contact-page">
+  <!-- Hero Section -->
+  <section class="page-hero">
+    <div class="container">
+      <div class="hero-badge">
+        <i class="fas fa-envelope"></i>
+        {{ 'CONTACT.HERO_BADGE' | translate }}
+      </div>
+      <h1>{{ 'CONTACT.HERO_TITLE' | translate }}</h1>
+      <p>{{ 'CONTACT.HERO_SUBTITLE' | translate }}</p>
+    </div>
+  </section>
+
+  <!-- Contact Section -->
+  <section class="section contact-section">
+    <div class="container">
+      <div class="contact-grid">
+        <!-- Contact Info -->
+        <div class="contact-info">
+          <h2>{{ 'CONTACT.INFO_TITLE' | translate }}</h2>
+          <p>{{ 'PRESENTATION.PARTNER_NAME' | translate }}</p>
+          
+          <div class="info-cards">
+            <div class="info-card">
+              <div class="info-icon">
+                <i class="fas fa-map-marker-alt"></i>
+              </div>
+              <div class="info-content">
+                <h4>{{ 'CONTACT.ADDRESS' | translate }}</h4>
+                <p>Rue Ahmed Skolli - Immeuble Alambra 2<br>1er étage - 3027 - Sfax</p>
+              </div>
+            </div>
+            <div class="info-card">
+              <div class="info-icon">
+                <i class="fas fa-phone"></i>
+              </div>
+              <div class="info-content">
+                <h4>{{ 'CONTACT.PHONE' | translate }}</h4>
+                <p>+216 20 412 543</p>
+              </div>
+            </div>
+            <div class="info-card">
+              <div class="info-icon">
+                <i class="fas fa-envelope"></i>
+              </div>
+              <div class="info-content">
+                <h4>{{ 'CONTACT.EMAIL' | translate }}</h4>
+                <p>tsecuriteroutiere.sfax&#64;gmail.com</p>
+              </div>
+            </div>
+            <div class="info-card">
+              <div class="info-icon">
+                <i class="fas fa-clock"></i>
+              </div>
+              <div class="info-content">
+                <h4>{{ 'CONTACT.HOURS' | translate }}</h4>
+                <p>{{ 'CONTACT.HOURS_VALUE' | translate }}</p>
+              </div>
+            </div>
+          </div>
+
+          <div class="social-section">
+            <h4>{{ 'CONTACT.FOLLOW_US' | translate }}</h4>
+            <div class="social-links">
+              <a href="#" aria-label="Facebook"><i class="fab fa-facebook-f"></i></a>
+              <a href="#" aria-label="Twitter"><i class="fab fa-twitter"></i></a>
+              <a href="#" aria-label="Instagram"><i class="fab fa-instagram"></i></a>
+              <a href="#" aria-label="YouTube"><i class="fab fa-youtube"></i></a>
+            </div>
+          </div>
+        </div>
+
+        <!-- Contact Form -->
+        <div class="contact-form-wrapper">
+          @if (isSubmitted()) {
+            <div class="success-message">
+              <div class="success-icon">
+                <i class="fas fa-check-circle"></i>
+              </div>
+              <h3>{{ 'CONTACT.SUCCESS_TITLE' | translate }}</h3>
+              <p>{{ 'CONTACT.SUCCESS_TEXT' | translate }}</p>
+              <button class="btn btn-primary" (click)="isSubmitted.set(false)">
+                {{ 'CONTACT.SUCCESS_BUTTON' | translate }}
+              </button>
+            </div>
+          } @else {
+            <form class="contact-form" (ngSubmit)="onSubmit()">
+              <h3>{{ 'CONTACT.FORM_TITLE' | translate }}</h3>
+              
+              <div class="form-row">
+                <div class="form-group">
+                  <label for="name" class="form-label">{{ 'CONTACT.FORM_NAME' | translate }}</label>
+                  <input 
+                    type="text" 
+                    id="name" 
+                    class="form-control"
+                    [placeholder]="'CONTACT.FORM_NAME' | translate"
+                    [(ngModel)]="formData.name"
+                    name="name"
+                    required
+                  >
+                </div>
+                <div class="form-group">
+                  <label for="email" class="form-label">{{ 'CONTACT.FORM_EMAIL' | translate }}</label>
+                  <input 
+                    type="email" 
+                    id="email" 
+                    class="form-control"
+                    placeholder="email@exemple.com"
+                    [(ngModel)]="formData.email"
+                    name="email"
+                    required
+                  >
+                </div>
+              </div>
+
+              <div class="form-group">
+                <label for="subject" class="form-label">{{ 'CONTACT.FORM_SUBJECT' | translate }}</label>
+                <input 
+                  type="text" 
+                  id="subject" 
+                  class="form-control"
+                  [placeholder]="'CONTACT.FORM_SUBJECT' | translate"
+                  [(ngModel)]="formData.subject"
+                  name="subject"
+                  required
+                >
+              </div>
+
+              <div class="form-group">
+                <label for="message" class="form-label">{{ 'CONTACT.FORM_MESSAGE' | translate }}</label>
+                <textarea 
+                  id="message" 
+                  class="form-control"
+                  rows="5"
+                  [placeholder]="'CONTACT.FORM_MESSAGE' | translate"
+                  [(ngModel)]="formData.message"
+                  name="message"
+                  required
+                ></textarea>
+              </div>
+
+              <button type="submit" class="btn-submit" [disabled]="isSubmitting()">
+                @if (isSubmitting()) {
+                  <span class="spinner"></span>
+                  {{ 'CONTACT.FORM_SENDING' | translate }}
+                } @else {
+                  <i class="fas fa-paper-plane"></i>
+                  {{ 'CONTACT.FORM_SUBMIT' | translate }}
+                }
+              </button>
+            </form>
+          }
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Map Section -->
+  <section class="map-section">
+    <div class="map-placeholder">
+      <i class="fas fa-map-marked-alt"></i>
+      <span>Sfax, Tunisie</span>
+    </div>
+  </section>
+</div>

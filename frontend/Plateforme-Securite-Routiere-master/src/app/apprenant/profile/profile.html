@@ -1,0 +1,230 @@
+<div class="profile-page">
+    @if (isLoading()) {
+    <div class="loading-container">
+        <div class="loading-spinner"></div>
+        <p>Chargement du profil...</p>
+    </div>
+    } @else if (errorMessage()) {
+    <div class="error-container">
+        <i class="fas fa-exclamation-triangle"></i>
+        <p>{{ errorMessage() }}</p>
+    </div>
+    } @else {
+    <!-- Profile Header -->
+    <div class="profile-header">
+        <div class="profile-cover"></div>
+        <div class="profile-info">
+            <div class="avatar-wrapper">
+                @if (user()?.avatar_url) {
+                <img [src]="user()?.avatar_url" alt="Avatar" class="avatar-image" />
+                } @else {
+                <div class="avatar-initials">{{ getInitials() }}</div>
+                }
+                <div class="avatar-badge">
+                    <i [class]="getRoleIcon()"></i>
+                </div>
+            </div>
+            <div class="profile-details">
+                <h1>{{ user()?.full_name || user()?.username }}</h1>
+                <p class="profile-email"><i class="fas fa-envelope"></i> {{ user()?.email }}</p>
+                <div class="profile-meta">
+                    <span class="role-badge">
+                        <i [class]="getRoleIcon()"></i>
+                        {{ getRoleBadge() }}
+                    </span>
+                    <span class="member-since">
+                        <i class="fas fa-calendar-alt"></i>
+                        Membre depuis {{ getMemberSince() }}
+                    </span>
+                    <span class="auth-provider" [class.google]="user()?.auth_provider === 'google'">
+                        <i [class]="user()?.auth_provider === 'google' ? 'fab fa-google' : 'fas fa-lock'"></i>
+                        {{ user()?.auth_provider === 'google' ? 'Compte Google' : 'Compte local' }}
+                    </span>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Profile Content -->
+    <div class="profile-content">
+        <!-- Account Info Card -->
+        <div class="profile-card">
+            <div class="card-header">
+                <h2><i class="fas fa-user-circle"></i> Informations du compte</h2>
+            </div>
+            <div class="card-body">
+                <div class="info-grid">
+                    <div class="info-item">
+                        <label>Nom complet</label>
+                        <p>{{ user()?.full_name || 'Non renseigné' }}</p>
+                    </div>
+                    <div class="info-item">
+                        <label>Nom d'utilisateur</label>
+                        <p>{{ user()?.username }}</p>
+                    </div>
+                    <div class="info-item">
+                        <label>Adresse email</label>
+                        <p>{{ user()?.email }}</p>
+                    </div>
+                    <div class="info-item">
+                        <label>Rôle</label>
+                        <p><span class="role-badge-sm"><i [class]="getRoleIcon()"></i> {{ getRoleBadge() }}</span></p>
+                    </div>
+                    <div class="info-item">
+                        <label>Statut</label>
+                        <p>
+                            <span class="status-badge" [class.active]="user()?.is_active">
+                                <i [class]="user()?.is_active ? 'fas fa-check-circle' : 'fas fa-times-circle'"></i>
+                                {{ user()?.is_active ? 'Actif' : 'Inactif' }}
+                            </span>
+                        </p>
+                    </div>
+                    <div class="info-item">
+                        <label>Fournisseur d'auth</label>
+                        <p>{{ user()?.auth_provider === 'google' ? 'Google OAuth' : 'Email / Mot de passe' }}</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Security Card -->
+        <div class="profile-card">
+            <div class="card-header">
+                <h2><i class="fas fa-shield-alt"></i> Sécurité</h2>
+                @if (user()?.auth_provider !== 'google') {
+                <button class="btn-outline" (click)="toggleChangePassword()">
+                    <i class="fas fa-key"></i>
+                    {{ showChangePassword() ? 'Annuler' : 'Changer le mot de passe' }}
+                </button>
+                }
+            </div>
+            <div class="card-body">
+                @if (user()?.auth_provider === 'google') {
+                <div class="info-notice">
+                    <i class="fab fa-google"></i>
+                    <p>Votre compte est géré par Google. La modification du mot de passe se fait via votre compte
+                        Google.</p>
+                </div>
+                } @else {
+                @if (!showChangePassword()) {
+                <div class="security-info">
+                    <div class="security-item">
+                        <i class="fas fa-lock"></i>
+                        <div>
+                            <strong>Mot de passe</strong>
+                            <p>Dernière modification inconnue</p>
+                        </div>
+                    </div>
+                </div>
+                } @else {
+                <!-- Change Password Form -->
+                @if (passwordError()) {
+                <div class="alert alert-error">
+                    <i class="fas fa-exclamation-circle"></i>
+                    {{ passwordError() }}
+                </div>
+                }
+                @if (passwordSuccess()) {
+                <div class="alert alert-success">
+                    <i class="fas fa-check-circle"></i>
+                    {{ passwordSuccess() }}
+                </div>
+                }
+
+                <form class="password-form" (ngSubmit)="onChangePassword()">
+                    <div class="form-group">
+                        <label>Mot de passe actuel</label>
+                        <div class="input-wrapper">
+                            <i class="fas fa-lock input-icon"></i>
+                            <input [type]="hideCurrentPassword() ? 'password' : 'text'" class="form-control with-toggle"
+                                placeholder="Mot de passe actuel" [(ngModel)]="currentPassword" name="currentPassword"
+                                required />
+                            <button type="button" class="toggle-password"
+                                (click)="hideCurrentPassword.set(!hideCurrentPassword())">
+                                <i [class]="hideCurrentPassword() ? 'fas fa-eye' : 'fas fa-eye-slash'"></i>
+                            </button>
+                        </div>
+                    </div>
+
+                    <div class="form-group">
+                        <label>Nouveau mot de passe</label>
+                        <div class="input-wrapper">
+                            <i class="fas fa-lock input-icon"></i>
+                            <input [type]="hideNewPassword() ? 'password' : 'text'" class="form-control with-toggle"
+                                placeholder="Nouveau mot de passe" [(ngModel)]="newPassword" name="newPassword"
+                                required />
+                            <button type="button" class="toggle-password"
+                                (click)="hideNewPassword.set(!hideNewPassword())">
+                                <i [class]="hideNewPassword() ? 'fas fa-eye' : 'fas fa-eye-slash'"></i>
+                            </button>
+                        </div>
+                        <div class="password-requirements">
+                            <span [class.valid]="newPassword.length >= 8"><i class="fas fa-check-circle"></i> 8
+                                caractères</span>
+                            <span [class.valid]="newPassword.match('[A-Z]')"><i class="fas fa-check-circle"></i>
+                                Majuscule</span>
+                            <span [class.valid]="newPassword.match('[a-z]')"><i class="fas fa-check-circle"></i>
+                                Minuscule</span>
+                            <span [class.valid]="newPassword.match('[0-9]')"><i class="fas fa-check-circle"></i>
+                                Chiffre</span>
+                            <span [class.valid]="newPassword.match('[!@#$%^&*]')"><i class="fas fa-check-circle"></i>
+                                Spécial</span>
+                        </div>
+                    </div>
+
+                    <div class="form-group">
+                        <label>Confirmer le mot de passe</label>
+                        <div class="input-wrapper">
+                            <i class="fas fa-lock input-icon"></i>
+                            <input [type]="hideConfirmPassword() ? 'password' : 'text'" class="form-control with-toggle"
+                                placeholder="Confirmer le mot de passe" [(ngModel)]="confirmPassword"
+                                name="confirmPassword" required />
+                            <button type="button" class="toggle-password"
+                                (click)="hideConfirmPassword.set(!hideConfirmPassword())">
+                                <i [class]="hideConfirmPassword() ? 'fas fa-eye' : 'fas fa-eye-slash'"></i>
+                            </button>
+                        </div>
+                    </div>
+
+                    <button type="submit" class="btn-primary" [disabled]="isSaving()">
+                        @if (isSaving()) {
+                        <span class="spinner"></span> Modification...
+                        } @else {
+                        <i class="fas fa-save"></i> Sauvegarder
+                        }
+                    </button>
+                </form>
+                }
+                }
+            </div>
+        </div>
+
+        <!-- Quick Links -->
+        <div class="profile-card">
+            <div class="card-header">
+                <h2><i class="fas fa-link"></i> Accès rapide</h2>
+            </div>
+            <div class="card-body">
+                <div class="quick-links">
+                    <a routerLink="/apprenant/dashboard" class="quick-link">
+                        <i class="fas fa-tachometer-alt"></i>
+                        <span>Dashboard</span>
+                    </a>
+                    <a routerLink="/apprenant/cours" class="quick-link">
+                        <i class="fas fa-book-open"></i>
+                        <span>Mes cours</span>
+                    </a>
+                    <a routerLink="/apprenant/qcm" class="quick-link">
+                        <i class="fas fa-clipboard-check"></i>
+                        <span>Tests QCM</span>
+                    </a>
+                    <a routerLink="/apprenant/chatbot" class="quick-link">
+                        <i class="fas fa-robot"></i>
+                        <span>Assistant IA</span>
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+    }
+</div>

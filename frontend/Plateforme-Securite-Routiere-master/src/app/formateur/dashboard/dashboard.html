@@ -1,0 +1,179 @@
+<div class="formateur-dashboard">
+  <!-- Header -->
+  <div class="dashboard-header">
+    <div class="welcome-section">
+      <div class="welcome-text">
+        <span class="greeting">Bonjour,</span>
+        <h1>{{ formateurName }} 👋</h1>
+        <p>Gérez vos cours et suivez la progression de vos apprenants</p>
+      </div>
+      <div class="header-actions">
+        <a routerLink="/formateur/cours/create" class="btn-create">
+          <i class="fas fa-plus"></i>
+          Créer un cours
+        </a>
+      </div>
+    </div>
+  </div>
+
+  <!-- KPIs -->
+  <div class="kpi-grid">
+    @for (kpi of kpis; track kpi.title) {
+    <div class="kpi-card" [ngClass]="'kpi-' + kpi.color">
+      <div class="kpi-icon">
+        <i [class]="kpi.icon"></i>
+      </div>
+      <div class="kpi-content">
+        <span class="kpi-value">{{ kpi.value }}</span>
+        <span class="kpi-title">{{ kpi.title }}</span>
+        <span class="kpi-change">{{ kpi.change }}</span>
+      </div>
+    </div>
+    }
+  </div>
+
+  <!-- Main Content Grid -->
+  <div class="main-grid">
+    <!-- Mes Cours Section -->
+    <div class="section-card cours-section">
+      <div class="section-header">
+        <h2><i class="fas fa-book-open"></i> Mes Cours</h2>
+        <a routerLink="/formateur/cours" class="view-all">Voir tout <i class="fas fa-arrow-right"></i></a>
+      </div>
+      <div class="cours-list">
+        @for (cours of mesCours(); track cours.id) {
+        <div class="cours-card">
+          <div class="cours-thumbnail">{{ cours.thumbnail }}</div>
+          <div class="cours-info">
+            <h3>{{ cours.titre }}</h3>
+            <div class="cours-meta">
+              <span class="categorie">{{ cours.categorie }}</span>
+              <span class="status-badge" [ngClass]="getStatusClass(cours.status)">
+                {{ getStatusLabel(cours.status) }}
+              </span>
+            </div>
+            <div class="cours-stats">
+              <span><i class="fas fa-eye"></i> {{ cours.vues }}</span>
+              <span><i class="fas fa-users"></i> {{ cours.inscrits }}</span>
+              @if (cours.status === 'publie') {
+              <span><i class="fas fa-chart-line"></i> {{ cours.completion }}%</span>
+              }
+            </div>
+          </div>
+          <div class="cours-actions">
+            <button class="btn-icon" title="Modifier">
+              <i class="fas fa-edit"></i>
+            </button>
+            <button class="btn-icon" title="Statistiques">
+              <i class="fas fa-chart-bar"></i>
+            </button>
+          </div>
+        </div>
+        }
+      </div>
+    </div>
+
+    <!-- Charts Section -->
+    <div class="charts-column">
+      <!-- Inscriptions Chart -->
+      <div class="section-card">
+        <div class="section-header">
+          <h2><i class="fas fa-chart-line"></i> Inscriptions cette semaine</h2>
+        </div>
+        <div class="chart-container line-chart">
+          <canvas baseChart [data]="inscriptionsChartData" [options]="inscriptionsChartOptions" type="line">
+          </canvas>
+        </div>
+      </div>
+
+      <!-- Répartition Apprenants -->
+      <div class="section-card">
+        <div class="section-header">
+          <h2><i class="fas fa-pie-chart"></i> Répartition par cours</h2>
+        </div>
+        <div class="chart-container doughnut-chart">
+          <canvas baseChart [data]="coursChartData" [options]="coursChartOptions" type="doughnut">
+          </canvas>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Bottom Section -->
+  <div class="bottom-grid">
+    <!-- Top Apprenants -->
+    <div class="section-card">
+      <div class="section-header">
+        <h2><i class="fas fa-trophy"></i> Top Apprenants</h2>
+      </div>
+      <div class="apprenants-list">
+        @for (apprenant of topApprenants; track apprenant.nom; let i = $index) {
+        <div class="apprenant-item">
+          <div class="rank" [ngClass]="'rank-' + (i + 1)">{{ i + 1 }}</div>
+          <div class="apprenant-avatar">{{ apprenant.avatar }}</div>
+          <div class="apprenant-info">
+            <span class="name">{{ apprenant.nom }}</span>
+            <span class="stats">{{ apprenant.coursTermines }} cours · {{ apprenant.score }}%</span>
+          </div>
+          <div class="score-badge">
+            <i class="fas fa-star"></i> {{ apprenant.score }}
+          </div>
+        </div>
+        }
+      </div>
+    </div>
+
+    <!-- Activités Récentes -->
+    <div class="section-card">
+      <div class="section-header">
+        <h2><i class="fas fa-bell"></i> Activités Récentes</h2>
+      </div>
+      <div class="activities-list">
+        @for (activity of recentActivities; track activity.time) {
+        <div class="activity-item" [ngClass]="getActivityClass(activity.type)">
+          <div class="activity-icon">
+            <i [class]="activity.icon"></i>
+          </div>
+          <div class="activity-content">
+            <p>{{ activity.message }}</p>
+            <span class="time">{{ activity.time }}</span>
+          </div>
+        </div>
+        }
+      </div>
+    </div>
+
+    <!-- Actions Rapides -->
+    <div class="section-card quick-actions">
+      <div class="section-header">
+        <h2><i class="fas fa-bolt"></i> Actions Rapides</h2>
+      </div>
+      <div class="actions-list">
+        <a routerLink="/formateur/cours/create" class="action-item">
+          <div class="action-icon primary">
+            <i class="fas fa-plus-circle"></i>
+          </div>
+          <span>Nouveau Cours</span>
+        </a>
+        <a routerLink="/formateur/videos" class="action-item">
+          <div class="action-icon success">
+            <i class="fas fa-video"></i>
+          </div>
+          <span>Ajouter Vidéo</span>
+        </a>
+        <a routerLink="/admin/qcm/create" class="action-item">
+          <div class="action-icon warning">
+            <i class="fas fa-clipboard-list"></i>
+          </div>
+          <span>Créer QCM</span>
+        </a>
+        <a routerLink="/formateur/cours" class="action-item">
+          <div class="action-icon info">
+            <i class="fas fa-cog"></i>
+          </div>
+          <span>Gérer Cours</span>
+        </a>
+      </div>
+    </div>
+  </div>
+</div>

@@ -1,0 +1,172 @@
+<div class="presentation-page">
+  <!-- Hero Section -->
+  <section class="page-hero">
+    <div class="container">
+      <div class="hero-badge">
+        <i class="fas fa-info-circle"></i>
+        {{ 'PRESENTATION.HERO_BADGE' | translate }}
+      </div>
+      <h1>{{ 'PRESENTATION.HERO_TITLE' | translate }}</h1>
+      <p>{{ 'PRESENTATION.HERO_SUBTITLE' | translate }}</p>
+    </div>
+  </section>
+
+  <!-- Context Section -->
+  <section class="section context-section">
+    <div class="container">
+      <div class="context-grid">
+        <div class="context-content">
+          <h2>{{ 'PRESENTATION.CONTEXT_TITLE' | translate }}</h2>
+          <p>{{ 'PRESENTATION.CONTEXT_TEXT' | translate }}</p>
+        </div>
+        <div class="context-image">
+          <div class="image-placeholder">
+            <i class="fas fa-car-crash"></i>
+            <span>{{ 'HOME.HERO.TITLE_HIGHLIGHT' | translate }}</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Objectives Section -->
+  <section class="section objectives-section">
+    <div class="container">
+      <div class="section-title">
+        <span class="section-badge">{{ 'PRESENTATION.OBJECTIVES_TITLE' | translate }}</span>
+        <h2>{{ 'HOME.FEATURES.TITLE' | translate }}</h2>
+        <p>{{ 'HOME.FEATURES.SUBTITLE' | translate }}</p>
+      </div>
+      <div class="objectives-grid">
+        <div class="objective-card">
+          <div class="objective-icon">
+            <i class="fas fa-graduation-cap"></i>
+          </div>
+          <h3>{{ 'HOME.FEATURES.COURSES.TITLE' | translate }}</h3>
+          <p>{{ 'HOME.FEATURES.COURSES.DESC' | translate }}</p>
+        </div>
+        <div class="objective-card">
+          <div class="objective-icon">
+            <i class="fas fa-brain"></i>
+          </div>
+          <h3>{{ 'HOME.FEATURES.CHATBOT.TITLE' | translate }}</h3>
+          <p>{{ 'HOME.FEATURES.CHATBOT.DESC' | translate }}</p>
+        </div>
+        <div class="objective-card">
+          <div class="objective-icon">
+            <i class="fas fa-chart-bar"></i>
+          </div>
+          <h3>{{ 'HOME.FEATURES.QCM.TITLE' | translate }}</h3>
+          <p>{{ 'HOME.FEATURES.QCM.DESC' | translate }}</p>
+        </div>
+        <div class="objective-card">
+          <div class="objective-icon">
+            <i class="fas fa-users"></i>
+          </div>
+          <h3>{{ 'HOME.FEATURES.PROGRESS.TITLE' | translate }}</h3>
+          <p>{{ 'HOME.FEATURES.PROGRESS.DESC' | translate }}</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Solution Section -->
+  <section class="section solution-section">
+    <div class="container">
+      <div class="solution-grid">
+        <div class="solution-image">
+          <div class="solution-cards">
+            <div class="solution-card card-1">
+              <i class="fas fa-robot"></i>
+              <span>{{ 'HOME.CARDS.AI.TITLE' | translate }}</span>
+            </div>
+            <div class="solution-card card-2">
+              <i class="fas fa-language"></i>
+              <span>{{ 'HOME.CHATBOT.FEATURE2' | translate }}</span>
+            </div>
+            <div class="solution-card card-3">
+              <i class="fas fa-file-pdf"></i>
+              <span>Documents PDF</span>
+            </div>
+          </div>
+        </div>
+        <div class="solution-content">
+          <h2>{{ 'PRESENTATION.SOLUTION_TITLE' | translate }}</h2>
+          <p>{{ 'HOME.HERO.DESCRIPTION' | translate }}</p>
+          <ul class="solution-list">
+            <li>
+              <i class="fas fa-check-circle"></i>
+              <span>{{ 'PRESENTATION.SOL_1' | translate }}</span>
+            </li>
+            <li>
+              <i class="fas fa-check-circle"></i>
+              <span>{{ 'PRESENTATION.SOL_2' | translate }}</span>
+            </li>
+            <li>
+              <i class="fas fa-check-circle"></i>
+              <span>{{ 'PRESENTATION.SOL_3' | translate }}</span>
+            </li>
+            <li>
+              <i class="fas fa-check-circle"></i>
+              <span>{{ 'PRESENTATION.SOL_4' | translate }}</span>
+            </li>
+          </ul>
+          <a routerLink="/auth/register" class="btn btn-primary btn-lg">
+            <i class="fas fa-rocket"></i>
+            {{ 'HOME.HERO.CTA_PRIMARY' | translate }}
+          </a>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Team Section -->
+  <section class="section team-section">
+    <div class="container">
+      <div class="section-title">
+        <span class="section-badge">{{ 'PRESENTATION.TEAM_TITLE' | translate }}</span>
+        <h2>{{ 'PRESENTATION.TEAM_TITLE' | translate }}</h2>
+        <p>{{ 'PRESENTATION.HERO_SUBTITLE' | translate }}</p>
+      </div>
+      <div class="team-grid">
+        @for (member of team; track member.name) {
+          <div class="team-card">
+            <div class="team-avatar">
+              <i class="fas fa-user-graduate"></i>
+            </div>
+            <h3>{{ member.name }}</h3>
+            <p>{{ member.role }}</p>
+            <div class="team-social">
+              <a href="#"><i class="fab fa-linkedin-in"></i></a>
+              <a href="#"><i class="fab fa-github"></i></a>
+            </div>
+          </div>
+        }
+      </div>
+    </div>
+  </section>
+
+  <!-- Partner Section -->
+  <section class="section partner-section">
+    <div class="container">
+      <div class="partner-box">
+        <div class="partner-info">
+          <h3>{{ 'PRESENTATION.PARTNER_TITLE' | translate }}</h3>
+          <h2>{{ 'PRESENTATION.PARTNER_NAME' | translate }}</h2>
+          <p>
+            Rue Ahmed Skolli - Immeuble Alambra 2 - 1er étage - 3027 - Sfax
+          </p>
+          <div class="partner-contacts">
+            <span><i class="fas fa-envelope"></i> tsecuriteroutiere.sfax&#64;gmail.com</span>
+            <span><i class="fas fa-phone"></i> +216 20 412 543</span>
+          </div>
+        </div>
+        <div class="partner-logo">
+          <div class="logo-placeholder">
+            <i class="fas fa-hands-helping"></i>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+</div>
