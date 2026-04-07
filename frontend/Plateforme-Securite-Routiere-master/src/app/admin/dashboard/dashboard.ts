@@ -1,9 +1,10 @@
-import { Component, signal, inject, OnInit } from '@angular/core';
+import { ApplicationRef, ChangeDetectorRef, Component, signal, inject, NgZone, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { RouterLink } from '@angular/router';
 import { BaseChartDirective } from 'ng2-charts';
 import { ChartConfiguration, ChartData, Chart, registerables } from 'chart.js';
 import { TranslateModule } from '@ngx-translate/core';
+import { catchError, finalize, forkJoin, of, timeout } from 'rxjs';
 import { LanguageService } from '../../core/services/language.service';
 import { StatisticsService } from '../../core/services/statistics';
 
@@ -19,15 +20,29 @@ Chart.register(...registerables);
 export class Dashboard implements OnInit {
   private languageService = inject(LanguageService);
   private statisticsService = inject(StatisticsService);
+  private zone = inject(NgZone);
+  private cdr = inject(ChangeDetectorRef);
+  private appRef = inject(ApplicationRef);
+  private readonly requestTimeoutMs = 15000;
   currentLang = this.languageService.currentLang;
   currentDate = new Date();
+  loading = signal(true);
+  error = signal('');
+
+  private refreshView(): void {
+    this.zone.run(() => {
+      this.cdr.detectChanges();
+      // Force a global CD pass for rare cases where UI updates only after user interaction.
+      this.appRef.tick();
+    });
+  }
 
   // KPIs
   kpis = [
     {
       title: 'Total Utilisateurs',
       value: 0 as number | string,
-      change: '',
+      change: '0 actifs',
       trend: 'up',
       icon: 'fas fa-users',
       color: 'primary'
@@ -35,7 +50,7 @@ export class Dashboard implements OnInit {
     {
       title: 'Cours Publiés',
       value: 0 as number | string,
-      change: '',
+      change: '0 au total',
       trend: 'up',
       icon: 'fas fa-book-open',
       color: 'success'
@@ -43,7 +58,7 @@ export class Dashboard implements OnInit {
     {
       title: 'QCM Complétés',
       value: 0 as number | string,
-      change: '',
+      change: '0 tentatives',
       trend: 'up',
       icon: 'fas fa-clipboard-check',
       color: 'warning'
@@ -51,7 +66,7 @@ export class Dashboard implements OnInit {
     {
       title: 'Taux de Réussite',
       value: '0%' as number | string,
-      change: '',
+      change: 'Score moyen 0%',
       trend: 'up',
       icon: 'fas fa-chart-line',
       color: 'info'
@@ -59,15 +74,92 @@ export class Dashboard implements OnInit {
   ];
 
   ngOnInit(): void {
-    this.statisticsService.getAdminStats().subscribe({
-      next: (stats) => {
-        this.kpis[0].value = stats.users.total;
-        this.kpis[1].value = stats.courses.published;
-        this.kpis[2].value = stats.qcm.total_results;
-        this.kpis[3].value = stats.qcm.pass_rate + '%';
-        this.userTypesChartData.datasets[0].data = [stats.users.apprenants, stats.users.formateurs, stats.users.admins];
-      }
-    });
+    this.loading.set(true);
+    this.error.set('');
+
+    forkJoin({
+      stats: this.statisticsService.getAdminStats().pipe(
+        timeout(this.requestTimeoutMs),
+        catchError(() => of({
+          users: { total: 0, active: 0, admins: 0, formateurs: 0, apprenants: 0 },
+          qcm: { total: 0, published: 0, total_results: 0, avg_score: 0, pass_rate: 0 },
+          courses: { total: 0, published: 0 },
+        }))
+      ),
+      details: this.statisticsService.getAdminDashboardDetails().pipe(
+        timeout(this.requestTimeoutMs),
+        catchError(() => of({
+          monthly_registrations: [],
+          qcm_success_by_category: [],
+          top_courses: [],
+          recent_activities: [],
+        }))
+      ),
+    })
+      .pipe(
+        finalize(() => {
+          this.loading.set(false);
+          this.refreshView();
+        }),
+      )
+      .subscribe({
+        next: ({ stats, details }) => {
+          this.zone.run(() => {
+            this.kpis[0].value = stats.users.total;
+            this.kpis[0].change = `${stats.users.active} actifs`;
+
+            this.kpis[1].value = stats.courses.published;
+            this.kpis[1].change = `${stats.courses.total} au total`;
+
+            this.kpis[2].value = stats.qcm.total_results;
+            this.kpis[2].change = `${stats.qcm.total} QCM créés`;
+
+            this.kpis[3].value = `${stats.qcm.pass_rate}%`;
+            this.kpis[3].change = `Score moyen ${stats.qcm.avg_score}%`;
+
+            this.userTypesChartData.datasets[0].data = [
+              stats.users.apprenants,
+              stats.users.formateurs,
+              stats.users.admins,
+            ];
+
+            this.usersChartData.labels = details.monthly_registrations.map((m) => m.label);
+            this.usersChartData.datasets[0].data = details.monthly_registrations.map((m) => m.count);
+
+            this.qcmChartData.labels = details.qcm_success_by_category.map((c) => c.label);
+            this.qcmChartData.datasets[0].data = details.qcm_success_by_category.map((c) => c.success_rate);
+
+            this.topCourses = details.top_courses.map((course) => ({
+              title: course.title,
+              status: course.is_published ? 'Publié' : 'Brouillon',
+              badgeClass: course.is_published ? 'badge-success' : 'badge-warning',
+              createdAt: new Date(course.created_at),
+              category: course.category,
+            }));
+
+            this.recentActivities.set(
+              details.recent_activities.map((activity) => ({
+                user: activity.user,
+                action: activity.action,
+                time: this.toRelativeTime(activity.created_at),
+                avatar: (activity.user || '?').charAt(0).toUpperCase(),
+              }))
+            );
+
+            this.refreshView();
+          });
+        },
+        error: (err) => {
+          this.zone.run(() => {
+            this.error.set(
+              err?.name === 'TimeoutError'
+                ? 'Le chargement du dashboard a expiré. Vérifiez le backend puis réessayez.'
+                : (err?.error?.detail || 'Erreur lors du chargement du dashboard admin')
+            );
+            this.refreshView();
+          });
+        },
+      });
   }
 
   // Quick actions
@@ -79,13 +171,7 @@ export class Dashboard implements OnInit {
   ];
 
   // Recent activities
-  recentActivities = signal([
-    { user: 'Ahmed Ben Ali', action: 'a complété le cours "Code de la route"', time: 'Il y a 5 min', avatar: 'A' },
-    { user: 'Fatma Trabelsi', action: 'a réussi le QCM avec 85%', time: 'Il y a 12 min', avatar: 'F' },
-    { user: 'Mohamed Sfar', action: 's\'est inscrit sur la plateforme', time: 'Il y a 25 min', avatar: 'M' },
-    { user: 'Sarra Gharbi', action: 'a posé une question au chatbot', time: 'Il y a 1h', avatar: 'S' },
-    { user: 'Karim Jebali', action: 'a téléchargé un document PDF', time: 'Il y a 2h', avatar: 'K' }
-  ]);
+  recentActivities = signal<{ user: string; action: string; time: string; avatar: string }[]>([]);
 
   // Users line chart config
   usersChartData: ChartData<'line'> = {
@@ -93,7 +179,7 @@ export class Dashboard implements OnInit {
     datasets: [
       {
         label: 'Nouveaux utilisateurs',
-        data: [65, 89, 120, 178, 210, 285, 320],
+        data: [0, 0, 0, 0, 0, 0, 0],
         borderColor: '#1565c0',
         backgroundColor: 'rgba(21, 101, 192, 0.1)',
         fill: true,
@@ -119,7 +205,7 @@ export class Dashboard implements OnInit {
     datasets: [
       {
         label: 'Réussite (%)',
-        data: [82, 75, 68, 85, 71],
+        data: [0],
         backgroundColor: [
           'rgba(21, 101, 192, 0.8)',
           'rgba(46, 125, 50, 0.8)',
@@ -174,11 +260,21 @@ export class Dashboard implements OnInit {
   };
 
   // Top courses
-  topCourses = [
-    { title: 'Code de la route - Les bases', views: 1250, completion: 92 },
-    { title: 'Signalisation routière', views: 980, completion: 87 },
-    { title: 'Premiers secours en cas d\'accident', views: 856, completion: 78 },
-    { title: 'Conduite défensive', views: 720, completion: 85 },
-    { title: 'Règles de priorité', views: 654, completion: 81 }
-  ];
+  topCourses: { title: string; status: string; badgeClass: string; createdAt: Date; category: string }[] = [];
+
+  get totalUsers(): number {
+    return Number(this.kpis[0].value) || 0;
+  }
+
+  private toRelativeTime(value: string): string {
+    const date = new Date(value);
+    const seconds = Math.floor((Date.now() - date.getTime()) / 1000);
+    if (seconds < 60) return 'À l\'instant';
+    const minutes = Math.floor(seconds / 60);
+    if (minutes < 60) return `Il y a ${minutes} min`;
+    const hours = Math.floor(minutes / 60);
+    if (hours < 24) return `Il y a ${hours} h`;
+    const days = Math.floor(hours / 24);
+    return `Il y a ${days} j`;
+  }
 }

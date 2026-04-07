@@ -1,37 +1,103 @@
 """
-API QCM — CRUD admin + passage QCM apprenant.
+API QCM - CRUD admin + passage QCM apprenant.
 """
 import json
-from fastapi import APIRouter, HTTPException, Depends, Query, status
+import re
+from typing import List, Optional
+
+from fastapi import APIRouter, Depends, HTTPException, Query, status
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session, joinedload
-from typing import Optional, List
 
 from app.database import get_db
+from app.models.qcm import Answer, QCM, QCMCategory, Question, UserQCMResult
 from app.models.user import User, UserRole
-from app.models.qcm import QCM, Question, Answer, UserQCMResult
-from app.services.auth_service import get_current_user
 from app.schemas.qcm import (
-    QCMCreate, QCMUpdate, QCMListResponse, QCMDetailResponse,
-    QCMPublicResponse, SubmitQCMRequest, QCMResultResponse,
     PaginatedQCMResponse,
+    QCMCategoryCreate,
+    QCMCategoryResponse,
+    QCMCategoryUpdate,
+    QCMCreate,
+    QCMDetailResponse,
+    QCMListResponse,
+    QCMPublicResponse,
+    QCMResultResponse,
+    QCMUpdate,
+    SubmitQCMRequest,
 )
+from app.services.auth_service import get_current_user
 
 router = APIRouter(prefix="/api/qcm", tags=["QCM"])
+
+DEFAULT_QCM_CATEGORIES = [
+    ("code_route", "Code de la route"),
+    ("signalisation", "Signalisation"),
+    ("securite", "Securite routiere"),
+    ("conduite", "Conduite"),
+    ("general", "General"),
+]
 
 
 # --- Helpers ---
 
 def require_admin(current_user: User = Depends(get_current_user)) -> User:
     if current_user.role != UserRole.admin:
-        raise HTTPException(403, "Accès réservé aux administrateurs")
+        raise HTTPException(403, "Acces reserve aux administrateurs")
     return current_user
 
 
-def _qcm_to_list_response(qcm: QCM) -> QCMListResponse:
+def _slugify(value: str) -> str:
+    value = value.strip().lower()
+    value = value.replace("é", "e").replace("è", "e").replace("ê", "e")
+    value = value.replace("à", "a").replace("â", "a").replace("î", "i")
+    value = value.replace("ô", "o").replace("û", "u").replace("ù", "u")
+    value = value.replace("ç", "c")
+    value = re.sub(r"[^a-z0-9]+", "_", value)
+    return value.strip("_")
+
+
+def _ensure_default_categories(db: Session) -> None:
+    if db.query(QCMCategory).count() > 0:
+        return
+    for slug, name in DEFAULT_QCM_CATEGORIES:
+        db.add(QCMCategory(slug=slug, name=name, is_active=True))
+    db.commit()
+
+
+def _category_name_cache(db: Session) -> dict:
+    rows = db.query(QCMCategory).all()
+    return {row.slug: row.name for row in rows}
+
+
+def _get_active_category_by_slug(db: Session, slug: Optional[str]) -> Optional[QCMCategory]:
+    if not slug:
+        return None
+    return db.query(QCMCategory).filter(
+        QCMCategory.slug == slug,
+        QCMCategory.is_active == True,
+    ).first()
+
+
+def _require_valid_active_category(db: Session, slug: Optional[str]) -> QCMCategory:
+    _ensure_default_categories(db)
+    if not slug:
+        raise HTTPException(400, "La categorie est requise")
+    category = _get_active_category_by_slug(db, slug)
+    if not category:
+        raise HTTPException(400, "Categorie invalide ou desactivee")
+    return category
+
+
+def _qcm_to_list_response(qcm: QCM, category_cache: dict) -> QCMListResponse:
     return QCMListResponse(
-        id=qcm.id, title=qcm.title, description=qcm.description,
-        category=qcm.category, difficulty=qcm.difficulty,
-        duration_minutes=qcm.duration_minutes, pass_score=qcm.pass_score,
+        id=qcm.id,
+        title=qcm.title,
+        description=qcm.description,
+        category=qcm.category,
+        category_name=category_cache.get(qcm.category, qcm.category),
+        difficulty=qcm.difficulty,
+        duration_minutes=qcm.duration_minutes,
+        pass_score=qcm.pass_score,
         is_published=qcm.is_published,
         questions_count=len(qcm.questions) if qcm.questions else 0,
         results_count=len(qcm.results) if qcm.results else 0,
@@ -39,44 +105,157 @@ def _qcm_to_list_response(qcm: QCM) -> QCMListResponse:
     )
 
 
-# ===================== ADMIN CRUD =====================
+def _qcm_to_detail_response(qcm: QCM, category_cache: dict) -> QCMDetailResponse:
+    payload = QCMDetailResponse.model_validate(qcm)
+    payload.category_name = category_cache.get(qcm.category, qcm.category)
+    return payload
+
+
+def _qcm_to_public_response(qcm: QCM, category_cache: dict) -> QCMPublicResponse:
+    payload = QCMPublicResponse.model_validate(qcm)
+    payload.category_name = category_cache.get(qcm.category, qcm.category)
+    return payload
+
+
+# ===================== CATEGORIES =====================
+
+@router.get("/categories", response_model=List[QCMCategoryResponse])
+def list_categories(current_user: User = Depends(get_current_user), db: Session = Depends(get_db)):
+    """Lister les categories QCM (actives uniquement pour non-admin)."""
+    _ensure_default_categories(db)
+    query = db.query(QCMCategory)
+    if current_user.role != UserRole.admin:
+        query = query.filter(QCMCategory.is_active == True)
+    return query.order_by(QCMCategory.name.asc()).all()
+
+
+@router.post("/categories", response_model=QCMCategoryResponse, status_code=201)
+def create_category(
+    data: QCMCategoryCreate,
+    admin: User = Depends(require_admin),
+    db: Session = Depends(get_db),
+):
+    """Creer une nouvelle categorie QCM."""
+    _ensure_default_categories(db)
+
+    slug = _slugify(data.name)
+    if not slug:
+        raise HTTPException(400, "Nom de categorie invalide")
+
+    row = QCMCategory(slug=slug, name=data.name.strip(), is_active=True)
+    db.add(row)
+    try:
+        db.commit()
+    except IntegrityError:
+        db.rollback()
+        raise HTTPException(409, "Categorie deja existante")
+    db.refresh(row)
+    return row
+
+
+@router.put("/categories/{category_id}", response_model=QCMCategoryResponse)
+def update_category(
+    category_id: int,
+    data: QCMCategoryUpdate,
+    admin: User = Depends(require_admin),
+    db: Session = Depends(get_db),
+):
+    """Mettre a jour une categorie QCM."""
+    row = db.query(QCMCategory).filter(QCMCategory.id == category_id).first()
+    if not row:
+        raise HTTPException(404, "Categorie non trouvee")
+
+    new_slug = _slugify(data.name)
+    if not new_slug:
+        raise HTTPException(400, "Nom de categorie invalide")
+
+    if data.is_active is False:
+        in_use = db.query(QCM.id).filter(QCM.category == row.slug).first()
+        if in_use:
+            raise HTTPException(400, "Categorie utilisee par des QCM, impossible de la desactiver")
+
+    old_slug = row.slug
+    row.name = data.name.strip()
+    row.slug = new_slug
+    if data.is_active is not None:
+        row.is_active = data.is_active
+
+    if old_slug != new_slug:
+        db.query(QCM).filter(QCM.category == old_slug).update({QCM.category: new_slug})
+
+    try:
+        db.commit()
+    except IntegrityError:
+        db.rollback()
+        raise HTTPException(409, "Categorie deja existante")
+
+    db.refresh(row)
+    return row
+
+
+@router.delete("/categories/{category_id}", status_code=204)
+def delete_category(
+    category_id: int,
+    admin: User = Depends(require_admin),
+    db: Session = Depends(get_db),
+):
+    """Supprimer une categorie non utilisee."""
+    row = db.query(QCMCategory).filter(QCMCategory.id == category_id).first()
+    if not row:
+        raise HTTPException(404, "Categorie non trouvee")
+
+    in_use = db.query(QCM.id).filter(QCM.category == row.slug).first()
+    if in_use:
+        raise HTTPException(400, "Categorie utilisee par des QCM, suppression impossible")
+
+    db.delete(row)
+    db.commit()
+
+
+# ===================== ADMIN QCM CRUD =====================
 
 @router.post("/", response_model=QCMDetailResponse, status_code=201)
 def create_qcm(data: QCMCreate, admin: User = Depends(require_admin), db: Session = Depends(get_db)):
-    """Créer un QCM complet avec questions et réponses."""
+    """Creer un QCM complet avec questions et reponses."""
+    category = _require_valid_active_category(db, data.category)
+
     qcm = QCM(
-        title=data.title, description=data.description,
-        category=data.category, difficulty=data.difficulty,
-        duration_minutes=data.duration_minutes, pass_score=data.pass_score,
+        title=data.title,
+        description=data.description,
+        category=category.slug,
+        difficulty=data.difficulty,
+        duration_minutes=data.duration_minutes,
+        pass_score=data.pass_score,
         created_by=admin.id,
     )
     db.add(qcm)
     db.flush()
 
     for q_data in data.questions:
-        # Vérifier qu'il y a au moins une bonne réponse
         if not any(a.is_correct for a in q_data.answers):
-            raise HTTPException(400, f"La question '{q_data.text[:50]}...' doit avoir au moins une bonne réponse")
+            raise HTTPException(400, f"La question '{q_data.text[:50]}...' doit avoir au moins une bonne reponse")
 
         question = Question(
-            qcm_id=qcm.id, text=q_data.text, image_url=q_data.image_url,
-            explanation=q_data.explanation, order=q_data.order,
+            qcm_id=qcm.id,
+            text=q_data.text,
+            image_url=q_data.image_url,
+            explanation=q_data.explanation,
+            order=q_data.order,
         )
         db.add(question)
         db.flush()
 
         for a_data in q_data.answers:
-            answer = Answer(question_id=question.id, text=a_data.text, is_correct=a_data.is_correct)
-            db.add(answer)
+            db.add(Answer(question_id=question.id, text=a_data.text, is_correct=a_data.is_correct))
 
     db.commit()
-    db.refresh(qcm)
 
     qcm = db.query(QCM).options(
         joinedload(QCM.questions).joinedload(Question.answers)
     ).filter(QCM.id == qcm.id).first()
 
-    return QCMDetailResponse.model_validate(qcm)
+    cache = _category_name_cache(db)
+    return _qcm_to_detail_response(qcm, cache)
 
 
 @router.get("/admin/list", response_model=PaginatedQCMResponse)
@@ -100,41 +279,51 @@ def admin_list_qcms(
     pages = max(1, (total + limit - 1) // limit)
     qcms = query.order_by(QCM.created_at.desc()).offset((page - 1) * limit).limit(limit).all()
 
+    cache = _category_name_cache(db)
     return PaginatedQCMResponse(
-        qcms=[_qcm_to_list_response(q) for q in qcms],
-        total=total, page=page, pages=pages,
+        qcms=[_qcm_to_list_response(q, cache) for q in qcms],
+        total=total,
+        page=page,
+        pages=pages,
     )
 
 
 @router.get("/admin/{qcm_id}", response_model=QCMDetailResponse)
 def admin_get_qcm(qcm_id: int, admin: User = Depends(require_admin), db: Session = Depends(get_db)):
-    """Détail d'un QCM (admin) avec toutes les réponses correctes."""
+    """Detail d'un QCM (admin) avec toutes les reponses correctes."""
     qcm = db.query(QCM).options(
         joinedload(QCM.questions).joinedload(Question.answers)
     ).filter(QCM.id == qcm_id).first()
     if not qcm:
-        raise HTTPException(404, "QCM non trouvé")
-    return QCMDetailResponse.model_validate(qcm)
+        raise HTTPException(404, "QCM non trouve")
+
+    cache = _category_name_cache(db)
+    return _qcm_to_detail_response(qcm, cache)
 
 
 @router.put("/{qcm_id}", response_model=QCMDetailResponse)
 def update_qcm(qcm_id: int, data: QCMUpdate, admin: User = Depends(require_admin), db: Session = Depends(get_db)):
-    """Modifier les métadonnées d'un QCM."""
+    """Modifier les metadonnees d'un QCM."""
     qcm = db.query(QCM).filter(QCM.id == qcm_id).first()
     if not qcm:
-        raise HTTPException(404, "QCM non trouvé")
+        raise HTTPException(404, "QCM non trouve")
 
-    for field, value in data.model_dump(exclude_unset=True).items():
+    updates = data.model_dump(exclude_unset=True)
+    if "category" in updates:
+        category = _require_valid_active_category(db, updates["category"])
+        updates["category"] = category.slug
+
+    for field, value in updates.items():
         setattr(qcm, field, value)
 
     db.commit()
-    db.refresh(qcm)
 
     qcm = db.query(QCM).options(
         joinedload(QCM.questions).joinedload(Question.answers)
     ).filter(QCM.id == qcm.id).first()
 
-    return QCMDetailResponse.model_validate(qcm)
+    cache = _category_name_cache(db)
+    return _qcm_to_detail_response(qcm, cache)
 
 
 @router.delete("/{qcm_id}", status_code=204)
@@ -142,17 +331,17 @@ def delete_qcm(qcm_id: int, admin: User = Depends(require_admin), db: Session = 
     """Supprimer un QCM."""
     qcm = db.query(QCM).filter(QCM.id == qcm_id).first()
     if not qcm:
-        raise HTTPException(404, "QCM non trouvé")
+        raise HTTPException(404, "QCM non trouve")
     db.delete(qcm)
     db.commit()
 
 
 @router.put("/{qcm_id}/publish")
 def toggle_publish(qcm_id: int, admin: User = Depends(require_admin), db: Session = Depends(get_db)):
-    """Publier / dépublier un QCM."""
+    """Publier ou depublier un QCM."""
     qcm = db.query(QCM).filter(QCM.id == qcm_id).first()
     if not qcm:
-        raise HTTPException(404, "QCM non trouvé")
+        raise HTTPException(404, "QCM non trouve")
     qcm.is_published = not qcm.is_published
     db.commit()
     return {"is_published": qcm.is_published}
@@ -166,7 +355,7 @@ def list_published_qcms(
     current_user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ):
-    """Liste des QCM publiés (pour les apprenants)."""
+    """Liste des QCM publies (pour les apprenants)."""
     query = db.query(QCM).options(
         joinedload(QCM.questions), joinedload(QCM.results)
     ).filter(QCM.is_published == True)
@@ -175,18 +364,21 @@ def list_published_qcms(
         query = query.filter(QCM.category == category)
 
     qcms = query.order_by(QCM.created_at.desc()).all()
-    return [_qcm_to_list_response(q) for q in qcms]
+    cache = _category_name_cache(db)
+    return [_qcm_to_list_response(q, cache) for q in qcms]
 
 
 @router.get("/{qcm_id}", response_model=QCMPublicResponse)
 def get_qcm_for_test(qcm_id: int, current_user: User = Depends(get_current_user), db: Session = Depends(get_db)):
-    """Récupérer un QCM pour le passer (sans réponses correctes)."""
+    """Recuperer un QCM pour le passer (sans reponses correctes)."""
     qcm = db.query(QCM).options(
         joinedload(QCM.questions).joinedload(Question.answers)
     ).filter(QCM.id == qcm_id, QCM.is_published == True).first()
     if not qcm:
-        raise HTTPException(404, "QCM non trouvé ou non publié")
-    return QCMPublicResponse.model_validate(qcm)
+        raise HTTPException(404, "QCM non trouve ou non publie")
+
+    cache = _category_name_cache(db)
+    return _qcm_to_public_response(qcm, cache)
 
 
 @router.post("/{qcm_id}/submit", response_model=QCMResultResponse)
@@ -196,21 +388,19 @@ def submit_qcm(
     current_user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ):
-    """Soumettre les réponses d'un QCM et calculer le score."""
+    """Soumettre les reponses d'un QCM et calculer le score."""
     qcm = db.query(QCM).options(
         joinedload(QCM.questions).joinedload(Question.answers)
     ).filter(QCM.id == qcm_id, QCM.is_published == True).first()
     if not qcm:
-        raise HTTPException(404, "QCM non trouvé")
+        raise HTTPException(404, "QCM non trouve")
 
-    # Indexer les bonnes réponses
     correct_map = {}
     for question in qcm.questions:
         for answer in question.answers:
             if answer.is_correct:
                 correct_map[question.id] = answer.id
 
-    # Évaluer
     total = len(qcm.questions)
     correct = 0
     details = []
@@ -219,12 +409,14 @@ def submit_qcm(
         is_correct = correct_map.get(submitted.question_id) == submitted.answer_id
         if is_correct:
             correct += 1
-        details.append({
-            "question_id": submitted.question_id,
-            "answer_id": submitted.answer_id,
-            "correct_answer_id": correct_map.get(submitted.question_id),
-            "is_correct": is_correct,
-        })
+        details.append(
+            {
+                "question_id": submitted.question_id,
+                "answer_id": submitted.answer_id,
+                "correct_answer_id": correct_map.get(submitted.question_id),
+                "is_correct": is_correct,
+            }
+        )
 
     score = round((correct / total) * 100, 1) if total > 0 else 0
     passed = score >= qcm.pass_score
@@ -244,30 +436,41 @@ def submit_qcm(
     db.refresh(result)
 
     return QCMResultResponse(
-        id=result.id, qcm_id=qcm.id, qcm_title=qcm.title,
-        score=score, total_questions=total, correct_answers=correct,
-        passed=passed, duration_seconds=data.duration_seconds,
-        completed_at=result.completed_at, details=details,
+        id=result.id,
+        qcm_id=qcm.id,
+        qcm_title=qcm.title,
+        score=score,
+        total_questions=total,
+        correct_answers=correct,
+        passed=passed,
+        duration_seconds=data.duration_seconds,
+        completed_at=result.completed_at,
+        details=details,
     )
 
 
 @router.get("/results/me", response_model=List[QCMResultResponse])
 def my_results(current_user: User = Depends(get_current_user), db: Session = Depends(get_db)):
-    """Historique des résultats QCM de l'apprenant connecté."""
+    """Historique des resultats QCM de l'apprenant connecte."""
     results = db.query(UserQCMResult).filter(
         UserQCMResult.user_id == current_user.id
     ).order_by(UserQCMResult.completed_at.desc()).all()
 
     output = []
-    for r in results:
-        qcm = db.query(QCM).filter(QCM.id == r.qcm_id).first()
-        output.append(QCMResultResponse(
-            id=r.id, qcm_id=r.qcm_id,
-            qcm_title=qcm.title if qcm else "QCM supprimé",
-            score=r.score, total_questions=r.total_questions,
-            correct_answers=r.correct_answers, passed=r.passed,
-            duration_seconds=r.duration_seconds,
-            completed_at=r.completed_at,
-            details=json.loads(r.answers_detail) if r.answers_detail else None,
-        ))
+    for row in results:
+        qcm = db.query(QCM).filter(QCM.id == row.qcm_id).first()
+        output.append(
+            QCMResultResponse(
+                id=row.id,
+                qcm_id=row.qcm_id,
+                qcm_title=qcm.title if qcm else "QCM supprime",
+                score=row.score,
+                total_questions=row.total_questions,
+                correct_answers=row.correct_answers,
+                passed=row.passed,
+                duration_seconds=row.duration_seconds,
+                completed_at=row.completed_at,
+                details=json.loads(row.answers_detail) if row.answers_detail else None,
+            )
+        )
     return output

@@ -16,7 +16,7 @@ from app.database import engine, Base
 from app.models.feedback import Feedback  # noqa: F401
 from app.models.user import User  # noqa: F401
 from app.models.conversation import Conversation, Message  # noqa: F401
-from app.models.qcm import QCM, Question, Answer, UserQCMResult  # noqa: F401
+from app.models.qcm import QCM, Question, Answer, UserQCMResult, QCMCategory  # noqa: F401
 from app.models.course import Course  # noqa: F401
 
 # Sécurité (B2 + B5)

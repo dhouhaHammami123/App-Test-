@@ -13,7 +13,7 @@ export const appConfig: ApplicationConfig = {
     provideRouter(routes),
     provideHttpClient(withInterceptors([authInterceptor])),
     provideTranslateService({
-      defaultLanguage: 'fr'
+      fallbackLang: 'fr'
     }),
     provideTranslateHttpLoader({
       prefix: '/i18n/',

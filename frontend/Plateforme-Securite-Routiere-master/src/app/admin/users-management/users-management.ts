@@ -4,6 +4,7 @@ import { FormsModule } from '@angular/forms';
 import { TranslateModule } from '@ngx-translate/core';
 import { LanguageService } from '../../core/services/language.service';
 import { UserService, UserItem, UsersStats } from '../../core/services/user';
+import { finalize, timeout } from 'rxjs';
 
 @Component({
   selector: 'app-users-management',
@@ -44,22 +45,24 @@ export class UsersManagement implements OnInit {
 
   loadUsers() {
     this.isLoading.set(true);
+    this.error.set('');
     const isActive = this.statusFilter() === 'actif' ? true : this.statusFilter() === 'inactif' ? false : undefined;
     this.userService.getUsers(
       this.currentPage(), this.itemsPerPage,
       this.searchTerm() || undefined,
       this.roleFilter() !== 'all' ? this.roleFilter() : undefined,
       isActive,
+    ).pipe(
+      timeout(15000),
+      finalize(() => this.isLoading.set(false)),
     ).subscribe({
       next: (res) => {
         this.users.set(res.users);
         this.totalPages.set(res.pages);
         this.totalUsers.set(res.total);
-        this.isLoading.set(false);
       },
       error: (err) => {
         this.error.set(err.error?.detail || 'Erreur de chargement');
-        this.isLoading.set(false);
       }
     });
   }

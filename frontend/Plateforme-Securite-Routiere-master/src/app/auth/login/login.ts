@@ -11,6 +11,7 @@ import { TranslateModule } from '@ngx-translate/core';
 import { LanguageService } from '../../core/services/language.service';
 import { AuthService } from '../../core/services/auth.service';
 import { environment } from '../../../environments/environment';
+import { finalize, timeout } from 'rxjs';
 
 @Component({
   selector: 'app-login',
@@ -51,15 +52,16 @@ export class Login {
       this.isLoading.set(true);
       this.errorMessage.set('');
 
-      this.authService.login({ email: this.email, password: this.password }).subscribe({
+      this.authService.login({ email: this.email, password: this.password }).pipe(
+        timeout(15000),
+        finalize(() => this.isLoading.set(false))
+      ).subscribe({
         next: (response) => {
-          this.isLoading.set(false);
-          // Navigate based on user role (default to apprenant dashboard)
-          this.router.navigate(['/apprenant/dashboard']);
+          const role = response.user?.role || 'apprenant';
+          this.router.navigate([`/${role}/dashboard`]);
         },
         error: (err) => {
-          this.isLoading.set(false);
-          this.errorMessage.set(err.message || 'Email ou mot de passe incorrect');
+          this.errorMessage.set(err.message || 'Connexion impossible. Vérifiez vos identifiants ou le serveur backend.');
         }
       });
     }
@@ -74,16 +76,23 @@ export class Login {
     google.accounts.id.initialize({
       client_id: environment.googleClientId,
       callback: (response: any) => {
+        if (!response?.credential) {
+          this.isLoading.set(false);
+          this.errorMessage.set('Echec Google OAuth: credential manquant.');
+          return;
+        }
+
         this.isLoading.set(true);
         this.errorMessage.set('');
-        this.authService.googleAuth(response.credential).subscribe({
+        this.authService.googleAuth(response.credential).pipe(
+          timeout(15000),
+          finalize(() => this.isLoading.set(false))
+        ).subscribe({
           next: (res) => {
-            this.isLoading.set(false);
             const role = res.user?.role || 'apprenant';
             this.router.navigate([`/${role}/dashboard`]);
           },
           error: (err) => {
-            this.isLoading.set(false);
             this.errorMessage.set(err.message || 'Erreur Google OAuth');
           }
         });
@@ -91,6 +100,7 @@ export class Login {
     });
     google.accounts.id.prompt((notification: any) => {
       if (notification.isNotDisplayed() || notification.isSkippedMoment()) {
+        this.isLoading.set(false);
         // Fallback: render a Google button
         const btnContainer = document.getElementById('google-btn-container');
         if (btnContainer) {
@@ -99,9 +109,13 @@ export class Login {
             type: 'standard',
             theme: 'outline',
             size: 'large',
-            width: '100%',
+            width: 320,
             text: 'signin_with',
           });
+        }
+
+        if (notification.isNotDisplayed()) {
+          this.errorMessage.set('Google OAuth indisponible sur cette origine. Vérifiez la configuration Authorized JavaScript origins.');
         }
       }
     });

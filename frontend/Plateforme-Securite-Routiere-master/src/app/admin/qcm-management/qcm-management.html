@@ -28,11 +28,7 @@
                     <label class="form-label">Catégorie</label>
                     <select class="form-select" [(ngModel)]="filterCategory" (change)="onFilter()">
                         <option value="">Toutes</option>
-                        <option value="code_route">Code de la route</option>
-                        <option value="signalisation">Signalisation</option>
-                        <option value="securite">Sécurité routière</option>
-                        <option value="conduite">Conduite</option>
-                        <option value="general">Général</option>
+                        <option *ngFor="let c of categories" [value]="c.slug">{{ c.name }}</option>
                     </select>
                 </div>
                 <div class="col-md-4">
@@ -82,8 +78,9 @@
                                 <div class="form-check form-switch">
                                     <input class="form-check-input" type="checkbox" [checked]="qcm.is_published"
                                         (change)="togglePublish(qcm)">
-                                    <label class="form-check-label small">{{ qcm.is_published ? 'Publié' : 'Brouillon'
-                                        }}</label>
+                                    <label class="form-check-label small">
+                                        {{ qcm.is_published ? 'Publié' : 'Brouillon' }}
+                                    </label>
                                 </div>
                             </td>
                             <td>
@@ -114,9 +111,9 @@
                     <li class="page-item" [class.disabled]="page === 1">
                         <a class="page-link" (click)="goPage(page - 1)">«</a>
                     </li>
-                    <li class="page-item" *ngFor="let p of [].constructor(pages); let i = index"
-                        [class.active]="page === i + 1">
-                        <a class="page-link" (click)="goPage(i + 1)">{{ i + 1 }}</a>
+                    <!-- ✅ CORRIGÉ — pagesArray au lieu de [].constructor(pages) -->
+                    <li class="page-item" *ngFor="let p of pagesArray" [class.active]="page === p">
+                        <a class="page-link" (click)="goPage(p)">{{ p }}</a>
                     </li>
                     <li class="page-item" [class.disabled]="page === pages">
                         <a class="page-link" (click)="goPage(page + 1)">»</a>

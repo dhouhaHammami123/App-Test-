@@ -1,4 +1,13 @@
 <div class="apprenant-dashboard">
+  @if (error()) {
+  <div class="alert alert-danger mb-3">{{ error() }}</div>
+  }
+
+  @if (loading()) {
+  <div class="text-center py-5">
+    <div class="spinner-border text-primary" role="status"></div>
+  </div>
+  } @else {
   <!-- Welcome Header -->
   <div class="dashboard-welcome">
     <div class="welcome-content">
@@ -6,10 +15,10 @@
       <p>Continuez votre apprentissage et devenez un conducteur responsable.</p>
     </div>
     <div class="quick-actions">
-      <a routerLink="/cours" class="quick-btn primary">
+      <a routerLink="/apprenant/cours" class="quick-btn primary">
         <i class="fas fa-play-circle"></i> Continuer
       </a>
-      <a routerLink="/qcm" class="quick-btn secondary">
+      <a routerLink="/apprenant/qcm" class="quick-btn secondary">
         <i class="fas fa-clipboard-list"></i> Passer un QCM
       </a>
     </div>
@@ -71,10 +80,13 @@
                 [style.background]="getProgressColor(course.progress)"></div>
             </div>
           </div>
-          <a [routerLink]="['/cours', course.id]" class="continue-btn">
+          <a [routerLink]="['/apprenant/cours', course.id]" class="continue-btn">
             <i class="fas fa-play"></i>
           </a>
         </div>
+        }
+        @if (currentCourses().length === 0) {
+        <div class="text-muted p-3">Aucun cours disponible pour le moment.</div>
         }
       </div>
     </div>
@@ -90,11 +102,11 @@
       </div>
       <div class="chart-summary">
         <div class="summary-item">
-          <span class="summary-value">7h 45min</span>
+          <span class="summary-value">{{ weeklyTotalFormatted }}</span>
           <span class="summary-label">Temps total</span>
         </div>
         <div class="summary-item">
-          <span class="summary-value">+23%</span>
+          <span class="summary-value">{{ weeklyTrendLabel }}</span>
           <span class="summary-label">vs semaine dernière</span>
         </div>
       </div>
@@ -124,6 +136,9 @@
             <span class="score-detail">{{ qcm.correct }}/{{ qcm.total }}</span>
           </div>
         </div>
+        }
+        @if (recentQcm.length === 0) {
+        <div class="text-muted p-3">Aucun résultat QCM pour le moment.</div>
         }
       </div>
     </div>
@@ -155,8 +170,11 @@
               <span><i class="fas fa-clock"></i> {{ course.duration }}</span>
             </div>
           </div>
-          <a [routerLink]="['/cours', course.id]" class="start-btn">Commencer</a>
+          <a [routerLink]="['/apprenant/cours', course.id]" class="start-btn">Commencer</a>
         </div>
+        }
+        @if (recommendedCourses.length === 0) {
+        <div class="text-muted p-3">Aucune recommandation disponible.</div>
         }
       </div>
     </div>
@@ -173,8 +191,9 @@
         <p>Notre assistant intelligent répond à toutes vos questions sur la sécurité routière.</p>
       </div>
     </div>
-    <a routerLink="/chatbot" class="cta-btn">
+    <a routerLink="/apprenant/chatbot" class="cta-btn">
       <i class="fas fa-comments"></i> Discuter avec l'assistant
     </a>
   </div>
+  }
 </div>

@@ -1,8 +1,9 @@
-import { Component, OnInit } from '@angular/core';
+import { ChangeDetectorRef, Component, NgZone, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { RouterModule } from '@angular/router';
 import { FormsModule } from '@angular/forms';
-import { QcmService, QCMListItem } from '../../core/services/qcm';
+import { QcmService, QCMCategory, QCMListItem } from '../../core/services/qcm';
+import { take } from 'rxjs';
 
 @Component({
   selector: 'app-qcm-management',
@@ -16,34 +17,78 @@ export class QcmManagement implements OnInit {
   total = 0;
   page = 1;
   pages = 1;
+  pagesArray: number[] = [];
   limit = 10;
   filterCategory = '';
   filterPublished: string = '';
+  categories: QCMCategory[] = [];
   loading = false;
   error = '';
   success = '';
 
-  constructor(private qcmService: QcmService) { }
+  constructor(
+    private qcmService: QcmService,
+    private zone: NgZone,
+    private cdr: ChangeDetectorRef,
+  ) { }
 
   ngOnInit() {
+    this.loadCategories();
     this.loadQcms();
+  }
+
+  loadCategories() {
+    this.qcmService.listCategories().subscribe({
+      next: (rows) => {
+        this.zone.run(() => {
+          this.categories = rows;
+          this.cdr.detectChanges();
+        });
+      },
+      error: () => {
+        this.zone.run(() => {
+          this.categories = [];
+          this.cdr.detectChanges();
+        });
+      }
+    });
   }
 
   loadQcms() {
     this.loading = true;
-    const pub = this.filterPublished === '' ? undefined : this.filterPublished === 'true';
-    this.qcmService.adminListQcms(this.page, this.limit, this.filterCategory || undefined, pub).subscribe({
-      next: (res) => {
-        this.qcms = res.qcms;
-        this.total = res.total;
-        this.pages = res.pages;
-        this.loading = false;
-      },
-      error: (err) => {
-        this.error = err.error?.detail || 'Erreur de chargement';
-        this.loading = false;
-      }
-    });
+    this.error = '';
+
+    const pub = this.filterPublished === '' ? undefined
+      : this.filterPublished === 'true';
+
+    this.qcmService.adminListQcms(
+      this.page, this.limit,
+      this.filterCategory || undefined, pub
+    )
+      .pipe(take(1))
+      .subscribe({
+        next: (res) => {
+          this.zone.run(() => {
+            this.qcms = Array.isArray(res?.qcms) ? res.qcms : [];
+            this.total = res?.total ?? this.qcms.length;
+            this.pages = res?.pages ?? 1;
+            this.pagesArray = Array.from({ length: this.pages }, (_, i) => i + 1);
+            this.loading = false;
+            this.cdr.detectChanges();
+          });
+        },
+        error: (err) => {
+          this.zone.run(() => {
+            this.qcms = [];
+            this.total = 0;
+            this.pages = 1;
+            this.pagesArray = [];
+            this.loading = false;
+            this.error = err?.error?.detail || 'Erreur de chargement des QCM.';
+            this.cdr.detectChanges();
+          });
+        }
+      });
   }
 
   onFilter() {
@@ -52,6 +97,7 @@ export class QcmManagement implements OnInit {
   }
 
   goPage(p: number) {
+    if (p < 1 || p > this.pages) return;
     this.page = p;
     this.loadQcms();
   }
@@ -59,11 +105,23 @@ export class QcmManagement implements OnInit {
   togglePublish(qcm: QCMListItem) {
     this.qcmService.togglePublish(qcm.id).subscribe({
       next: (res) => {
-        qcm.is_published = res.is_published;
-        this.success = `QCM "${qcm.title}" ${res.is_published ? 'publié' : 'dépublié'}`;
-        setTimeout(() => this.success = '', 3000);
+        this.zone.run(() => {
+          qcm.is_published = res.is_published;
+          this.success = `QCM "${qcm.title}" ${res.is_published ? 'publié' : 'dépublié'}`;
+          this.loadQcms();
+          this.cdr.detectChanges();
+          setTimeout(() => {
+            this.success = '';
+            this.cdr.detectChanges();
+          }, 3000);
+        });
       },
-      error: () => this.error = 'Erreur lors de la publication'
+      error: () => {
+        this.zone.run(() => {
+          this.error = 'Erreur lors de la publication';
+          this.cdr.detectChanges();
+        });
+      }
     });
   }
 
@@ -71,11 +129,22 @@ export class QcmManagement implements OnInit {
     if (!confirm(`Supprimer le QCM "${qcm.title}" ?`)) return;
     this.qcmService.deleteQcm(qcm.id).subscribe({
       next: () => {
-        this.success = 'QCM supprimé';
-        this.loadQcms();
-        setTimeout(() => this.success = '', 3000);
+        this.zone.run(() => {
+          this.success = 'QCM supprimé';
+          this.loadQcms();
+          this.cdr.detectChanges();
+          setTimeout(() => {
+            this.success = '';
+            this.cdr.detectChanges();
+          }, 3000);
+        });
       },
-      error: () => this.error = 'Erreur lors de la suppression'
+      error: () => {
+        this.zone.run(() => {
+          this.error = 'Erreur lors de la suppression';
+          this.cdr.detectChanges();
+        });
+      }
     });
   }
 

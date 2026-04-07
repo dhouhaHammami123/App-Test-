@@ -1,8 +1,9 @@
-import { Component, OnInit } from '@angular/core';
+import { ChangeDetectorRef, Component, NgZone, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { RouterModule } from '@angular/router';
 import { FormsModule } from '@angular/forms';
-import { QcmService, QCMListItem } from '../../core/services/qcm';
+import { QcmService, QCMCategory, QCMListItem } from '../../core/services/qcm';
+import { timeout } from 'rxjs';
 
 @Component({
   selector: 'app-qcm-list',
@@ -15,28 +16,59 @@ export class QcmList implements OnInit {
   qcms: QCMListItem[] = [];
   filtered: QCMListItem[] = [];
   selectedCategory = '';
+  categories: QCMCategory[] = [];
   loading = false;
   error = '';
 
-  constructor(private qcmService: QcmService) { }
+  constructor(
+    private qcmService: QcmService,
+    private zone: NgZone,
+    private cdr: ChangeDetectorRef,
+  ) { }
 
   ngOnInit() {
+    this.loadCategories();
     this.load();
+  }
+
+  loadCategories() {
+    this.qcmService.listCategories().subscribe({
+      next: (rows) => {
+        this.zone.run(() => {
+          this.categories = rows.filter(c => c.is_active);
+          this.cdr.detectChanges();
+        });
+      },
+      error: () => { }
+    });
   }
 
   load() {
     this.loading = true;
-    this.qcmService.listPublished(this.selectedCategory || undefined).subscribe({
-      next: (data) => {
-        this.qcms = data;
-        this.filtered = data;
-        this.loading = false;
-      },
-      error: (err) => {
-        this.error = err.error?.detail || 'Erreur de chargement';
-        this.loading = false;
-      }
-    });
+    this.error = '';
+    this.qcmService.listPublished(this.selectedCategory || undefined)
+      .pipe(
+        timeout(15000)
+      )
+      .subscribe({
+        next: (data) => {
+          this.zone.run(() => {
+            this.qcms = data;
+            this.filtered = data;
+            this.loading = false;
+            this.cdr.detectChanges();
+          });
+        },
+        error: (err) => {
+          this.zone.run(() => {
+            this.qcms = [];
+            this.filtered = [];
+            this.error = err.error?.detail || 'Erreur de chargement';
+            this.loading = false;
+            this.cdr.detectChanges();
+          });
+        }
+      });
   }
 
   onCategoryChange() {

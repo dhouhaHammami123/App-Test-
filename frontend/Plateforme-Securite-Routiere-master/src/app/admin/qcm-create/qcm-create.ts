@@ -2,7 +2,7 @@ import { Component } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
-import { QcmService, QCMCreate, QuestionItem, AnswerItem } from '../../core/services/qcm';
+import { QcmService, QCMCreate, QuestionItem, QCMCategory } from '../../core/services/qcm';
 
 @Component({
   selector: 'app-qcm-create',
@@ -14,10 +14,13 @@ import { QcmService, QCMCreate, QuestionItem, AnswerItem } from '../../core/serv
 export class QcmCreate {
   title = '';
   description = '';
-  category = 'code_route';
+  category = '';
   difficulty = 'moyen';
   duration_minutes = 15;
   pass_score = 70;
+  categories: QCMCategory[] = [];
+  newCategoryName = '';
+  creatingCategory = false;
 
   questions: QuestionItem[] = [];
   saving = false;
@@ -25,6 +28,40 @@ export class QcmCreate {
 
   constructor(private qcmService: QcmService, private router: Router) {
     this.addQuestion();
+    this.loadCategories();
+  }
+
+  loadCategories() {
+    this.qcmService.listCategories().subscribe({
+      next: (rows) => {
+        this.categories = rows.filter(c => c.is_active);
+        if (!this.category && this.categories.length > 0) {
+          this.category = this.categories[0].slug;
+        }
+      },
+      error: () => {
+        this.error = 'Impossible de charger les categories';
+      }
+    });
+  }
+
+  addCategory() {
+    const name = this.newCategoryName.trim();
+    if (!name) return;
+
+    this.creatingCategory = true;
+    this.qcmService.createCategory(name).subscribe({
+      next: (created) => {
+        this.categories = [...this.categories, created].sort((a, b) => a.name.localeCompare(b.name));
+        this.category = created.slug;
+        this.newCategoryName = '';
+        this.creatingCategory = false;
+      },
+      error: (e) => {
+        this.error = e.error?.detail || 'Erreur lors de la creation de categorie';
+        this.creatingCategory = false;
+      }
+    });
   }
 
   addQuestion() {
@@ -60,6 +97,7 @@ export class QcmCreate {
 
   validate(): string | null {
     if (!this.title.trim()) return 'Le titre est requis';
+    if (!this.category) return 'La categorie est requise';
     if (this.questions.length === 0) return 'Ajoutez au moins une question';
     for (let i = 0; i < this.questions.length; i++) {
       const q = this.questions[i];

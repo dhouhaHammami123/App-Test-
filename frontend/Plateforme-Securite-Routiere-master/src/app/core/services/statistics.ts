@@ -9,6 +9,13 @@ export interface AdminStats {
   courses: { total: number; published: number };
 }
 
+export interface AdminDashboardDetails {
+  monthly_registrations: { label: string; count: number }[];
+  qcm_success_by_category: { category: string; label: string; success_rate: number; attempts: number }[];
+  top_courses: { title: string; is_published: boolean; created_at: string; category: string }[];
+  recent_activities: { type: string; user: string; action: string; created_at: string }[];
+}
+
 export interface FormateurStats {
   courses: { total: number; published: number; draft: number };
 }
@@ -26,6 +33,10 @@ export class StatisticsService {
 
   getAdminStats(): Observable<AdminStats> {
     return this.http.get<AdminStats>(`${this.api}/admin`);
+  }
+
+  getAdminDashboardDetails(): Observable<AdminDashboardDetails> {
+    return this.http.get<AdminDashboardDetails>(`${this.api}/admin/details`);
   }
 
   getFormateurStats(): Observable<FormateurStats> {

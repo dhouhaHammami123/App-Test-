@@ -3,6 +3,7 @@ import { CommonModule } from '@angular/common';
 import { RouterModule } from '@angular/router';
 import { FormsModule } from '@angular/forms';
 import { CoursService, CourseItem } from '../../core/services/cours';
+import { finalize, timeout } from 'rxjs';
 
 @Component({
   selector: 'app-cours-manage',
@@ -29,18 +30,21 @@ export class CoursManage implements OnInit {
 
   load() {
     this.loading = true;
-    this.coursService.manageList(this.page, 10, this.filterCategory || undefined).subscribe({
-      next: (res) => {
-        this.courses = res.courses;
-        this.total = res.total;
-        this.pages = res.pages;
-        this.loading = false;
-      },
-      error: (err) => {
-        this.error = err.error?.detail || 'Erreur de chargement';
-        this.loading = false;
-      }
-    });
+    this.error = '';
+    this.coursService.manageList(this.page, 10, this.filterCategory || undefined)
+      .pipe(
+        timeout(15000),
+        finalize(() => this.loading = false),
+      ).subscribe({
+        next: (res) => {
+          this.courses = res.courses;
+          this.total = res.total;
+          this.pages = res.pages;
+        },
+        error: (err) => {
+          this.error = err.error?.detail || 'Erreur de chargement';
+        }
+      });
   }
 
   onFilter() {
@@ -58,6 +62,7 @@ export class CoursManage implements OnInit {
       next: (res) => {
         course.is_published = res.is_published;
         this.success = `Cours "${course.title}" ${res.is_published ? 'publié' : 'dépublié'}`;
+        this.load();
         setTimeout(() => this.success = '', 3000);
       },
       error: () => this.error = 'Erreur lors de la publication'

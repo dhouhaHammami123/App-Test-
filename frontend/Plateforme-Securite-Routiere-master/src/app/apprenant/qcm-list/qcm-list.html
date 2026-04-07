@@ -6,11 +6,7 @@
         </div>
         <select class="form-select w-auto" [(ngModel)]="selectedCategory" (change)="onCategoryChange()">
             <option value="">Toutes les catégories</option>
-            <option value="code_route">Code de la route</option>
-            <option value="signalisation">Signalisation</option>
-            <option value="securite">Sécurité routière</option>
-            <option value="conduite">Conduite</option>
-            <option value="general">Général</option>
+            <option *ngFor="let c of categories" [value]="c.slug">{{ c.name }}</option>
         </select>
     </div>
 

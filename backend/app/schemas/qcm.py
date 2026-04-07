@@ -77,6 +77,25 @@ class QCMCreate(BaseModel):
     questions: List[QuestionCreate] = Field(..., min_length=1)
 
 
+class QCMCategoryCreate(BaseModel):
+    name: str = Field(..., min_length=2, max_length=120)
+
+
+class QCMCategoryUpdate(BaseModel):
+    name: str = Field(..., min_length=2, max_length=120)
+    is_active: Optional[bool] = None
+
+
+class QCMCategoryResponse(BaseModel):
+    id: int
+    slug: str
+    name: str
+    is_active: bool
+
+    class Config:
+        from_attributes = True
+
+
 class QCMUpdate(BaseModel):
     title: Optional[str] = Field(None, max_length=200)
     description: Optional[str] = None
@@ -92,6 +111,7 @@ class QCMListResponse(BaseModel):
     title: str
     description: Optional[str]
     category: Optional[str]
+    category_name: Optional[str] = None
     difficulty: str
     duration_minutes: int
     pass_score: int
@@ -109,6 +129,7 @@ class QCMDetailResponse(BaseModel):
     title: str
     description: Optional[str]
     category: Optional[str]
+    category_name: Optional[str] = None
     difficulty: str
     duration_minutes: int
     pass_score: int
@@ -127,6 +148,7 @@ class QCMPublicResponse(BaseModel):
     title: str
     description: Optional[str]
     category: Optional[str]
+    category_name: Optional[str] = None
     difficulty: str
     duration_minutes: int
     pass_score: int

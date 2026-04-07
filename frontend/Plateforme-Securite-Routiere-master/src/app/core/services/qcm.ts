@@ -35,6 +35,7 @@ export interface QCMListItem {
   title: string;
   description?: string;
   category: string;
+  category_name?: string;
   difficulty: string;
   duration_minutes: number;
   pass_score: number;
@@ -49,6 +50,7 @@ export interface QCMDetail {
   title: string;
   description?: string;
   category: string;
+  category_name?: string;
   difficulty: string;
   duration_minutes: number;
   pass_score: number;
@@ -82,6 +84,13 @@ export interface QCMResult {
   details?: any[];
 }
 
+export interface QCMCategory {
+  id: number;
+  slug: string;
+  name: string;
+  is_active: boolean;
+}
+
 /* ─── Service ─── */
 
 @Injectable({ providedIn: 'root' })
@@ -89,6 +98,24 @@ export class QcmService {
   private api = `${environment.apiUrl}/api/qcm`;
 
   constructor(private http: HttpClient) { }
+
+  /* ── Catégories ── */
+
+  listCategories(): Observable<QCMCategory[]> {
+    return this.http.get<QCMCategory[]>(`${this.api}/categories`);
+  }
+
+  createCategory(name: string): Observable<QCMCategory> {
+    return this.http.post<QCMCategory>(`${this.api}/categories`, { name });
+  }
+
+  updateCategory(id: number, data: { name: string; is_active?: boolean }): Observable<QCMCategory> {
+    return this.http.put<QCMCategory>(`${this.api}/categories/${id}`, data);
+  }
+
+  deleteCategory(id: number): Observable<void> {
+    return this.http.delete<void>(`${this.api}/categories/${id}`);
+  }
 
   /* ── Admin ── */
 

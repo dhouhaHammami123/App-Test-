@@ -7,6 +7,17 @@ from sqlalchemy.orm import relationship
 from app.database import Base
 
 
+class QCMCategory(Base):
+    """Catégorie dynamique de QCM gérée en base de données."""
+    __tablename__ = "qcm_categories"
+
+    id = Column(Integer, primary_key=True, index=True, autoincrement=True)
+    slug = Column(String(100), unique=True, index=True, nullable=False)
+    name = Column(String(120), unique=True, nullable=False)
+    is_active = Column(Boolean, default=True, nullable=False)
+    created_at = Column(DateTime, server_default=func.now(), nullable=False)
+
+
 class QCM(Base):
     """Un QCM (quiz) créé par un admin."""
     __tablename__ = "qcms"
@@ -14,7 +25,7 @@ class QCM(Base):
     id = Column(Integer, primary_key=True, index=True, autoincrement=True)
     title = Column(String(200), nullable=False)
     description = Column(Text, nullable=True)
-    category = Column(String(100), nullable=True)  # ex: "Panneaux", "Priorité", "Vitesse"
+    category = Column(String(100), nullable=True)  # slug de catégorie (référence logique vers qcm_categories.slug)
     difficulty = Column(String(20), default="moyen")  # facile, moyen, difficile
     duration_minutes = Column(Integer, default=20)  # durée en minutes
     pass_score = Column(Integer, default=70)  # score minimum pour réussir (%)

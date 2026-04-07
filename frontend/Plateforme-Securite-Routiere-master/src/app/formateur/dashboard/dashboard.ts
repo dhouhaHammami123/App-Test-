@@ -1,4 +1,4 @@
-import { Component, signal, computed, inject, OnInit } from '@angular/core';
+import { ChangeDetectorRef, Component, signal, computed, inject, NgZone, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { RouterLink } from '@angular/router';
 import { BaseChartDirective } from 'ng2-charts';
@@ -30,6 +30,8 @@ interface Cours {
 export class Dashboard implements OnInit {
   private languageService = inject(LanguageService);
   private statisticsService = inject(StatisticsService);
+  private zone = inject(NgZone);
+  private cdr = inject(ChangeDetectorRef);
   currentLang = this.languageService.currentLang;
   formateurName = 'Mohamed Sfar';
   currentDate = new Date();
@@ -45,9 +47,12 @@ export class Dashboard implements OnInit {
   ngOnInit(): void {
     this.statisticsService.getFormateurStats().subscribe({
       next: (stats) => {
-        this.kpis[0].value = stats.courses.total;
-        this.kpis[1].value = stats.courses.published;
-        this.kpis[2].value = stats.courses.draft;
+        this.zone.run(() => {
+          this.kpis[0].value = stats.courses.total;
+          this.kpis[1].value = stats.courses.published;
+          this.kpis[2].value = stats.courses.draft;
+          this.cdr.detectChanges();
+        });
       }
     });
   }

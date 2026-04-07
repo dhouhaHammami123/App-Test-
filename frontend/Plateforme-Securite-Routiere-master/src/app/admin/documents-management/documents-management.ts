@@ -1,8 +1,9 @@
-import { Component, OnInit } from '@angular/core';
+import { ChangeDetectorRef, Component, NgZone, OnInit, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { HttpClient } from '@angular/common/http';
 import { environment } from '../../../environments/environment';
+import { finalize, timeout } from 'rxjs';
 
 interface DocFile {
   name: string;
@@ -20,6 +21,9 @@ interface DocFile {
   styleUrl: './documents-management.css',
 })
 export class DocumentsManagement implements OnInit {
+  private zone = inject(NgZone);
+  private cdr = inject(ChangeDetectorRef);
+
   documents: DocFile[] = [];
   loading = false;
   uploading = false;
@@ -30,10 +34,17 @@ export class DocumentsManagement implements OnInit {
   // Upload form
   selectedFile: File | null = null;
   uploadLang = 'fr';
+  private readonly requestTimeoutMs = 15000;
 
   private api = `${environment.apiUrl}/api/documents`;
 
   constructor(private http: HttpClient) { }
+
+  private refreshView(): void {
+    this.zone.run(() => {
+      this.cdr.detectChanges();
+    });
+  }
 
   ngOnInit() {
     this.load();
@@ -41,17 +52,27 @@ export class DocumentsManagement implements OnInit {
 
   load() {
     this.loading = true;
+    this.error = '';
     const url = this.filterLang ? `${this.api}?lang=${this.filterLang}` : this.api;
-    this.http.get<{ documents: DocFile[]; total: number }>(url).subscribe({
-      next: (res) => {
-        this.documents = res.documents;
-        this.loading = false;
-      },
-      error: (err) => {
-        this.error = err.error?.detail || 'Erreur de chargement';
-        this.loading = false;
-      }
-    });
+    this.http.get<{ documents: DocFile[]; total: number }>(url)
+      .pipe(
+        timeout(this.requestTimeoutMs),
+        finalize(() => {
+          this.loading = false;
+          this.refreshView();
+        }),
+      ).subscribe({
+        next: (res) => {
+          this.documents = res.documents;
+          this.refreshView();
+        },
+        error: (err) => {
+          this.error = err?.name === 'TimeoutError'
+            ? 'Le chargement des documents a expiré. Réessayez.'
+            : (err.error?.detail || 'Erreur de chargement');
+          this.refreshView();
+        }
+      });
   }
 
   onFileSelect(event: Event) {
@@ -70,31 +91,49 @@ export class DocumentsManagement implements OnInit {
     formData.append('file', this.selectedFile);
     formData.append('language', this.uploadLang);
 
-    this.http.post<{ message: string; file: DocFile }>(`${this.api}/upload`, formData).subscribe({
-      next: (res) => {
-        this.success = res.message;
-        this.selectedFile = null;
-        this.uploading = false;
-        this.load();
-        setTimeout(() => this.success = '', 3000);
-      },
-      error: (err) => {
-        this.error = err.error?.detail || 'Erreur lors de l\'upload';
-        this.uploading = false;
-      }
-    });
+    this.http.post<{ message: string; file: DocFile }>(`${this.api}/upload`, formData)
+      .pipe(
+        timeout(this.requestTimeoutMs),
+        finalize(() => {
+          this.uploading = false;
+          this.refreshView();
+        }),
+      )
+      .subscribe({
+        next: (res) => {
+          this.success = res.message;
+          this.selectedFile = null;
+          this.refreshView();
+          this.load();
+          setTimeout(() => this.success = '', 3000);
+        },
+        error: (err) => {
+          this.error = err?.name === 'TimeoutError'
+            ? 'Upload expiré. Vérifiez le backend puis réessayez.'
+            : (err.error?.detail || 'Erreur lors de l\'upload');
+          this.refreshView();
+        }
+      });
   }
 
   deleteDoc(doc: DocFile) {
     if (!confirm(`Supprimer "${doc.name}" ?`)) return;
-    this.http.delete<{ message: string }>(`${this.api}/${doc.language}/${doc.name}`).subscribe({
-      next: (res) => {
-        this.success = res.message;
-        this.load();
-        setTimeout(() => this.success = '', 3000);
-      },
-      error: () => this.error = 'Erreur lors de la suppression'
-    });
+    this.http.delete<{ message: string }>(`${this.api}/${doc.language}/${doc.name}`)
+      .pipe(timeout(this.requestTimeoutMs))
+      .subscribe({
+        next: (res) => {
+          this.success = res.message;
+          this.refreshView();
+          this.load();
+          setTimeout(() => this.success = '', 3000);
+        },
+        error: (err) => {
+          this.error = err?.name === 'TimeoutError'
+            ? 'Suppression expirée. Vérifiez le backend puis réessayez.'
+            : (err.error?.detail || 'Erreur lors de la suppression');
+          this.refreshView();
+        }
+      });
   }
 
   formatSize(bytes: number): string {

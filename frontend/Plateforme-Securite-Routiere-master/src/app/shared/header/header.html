@@ -21,15 +21,15 @@
         <i class="fas fa-info-circle"></i>
         {{ 'NAV.PRESENTATION' | translate }}
       </a>
-      <a routerLink="/apprenant/cours" routerLinkActive="active" class="nav-link">
+      <a [routerLink]="getCoursesRoute()" routerLinkActive="active" class="nav-link">
         <i class="fas fa-book-open"></i>
         {{ 'NAV.COURSES' | translate }}
       </a>
-      <a routerLink="/apprenant/qcm" routerLinkActive="active" class="nav-link">
+      <a [routerLink]="getQcmRoute()" routerLinkActive="active" class="nav-link">
         <i class="fas fa-clipboard-check"></i>
         {{ 'NAV.QCM' | translate }}
       </a>
-      <a routerLink="/apprenant/chatbot" routerLinkActive="active" class="nav-link">
+      <a [routerLink]="getChatbotRoute()" routerLinkActive="active" class="nav-link">
         <i class="fas fa-robot"></i>
         Chatbot
       </a>
@@ -76,7 +76,7 @@
           <a mat-menu-item [routerLink]="getDashboardRoute()">
             <i class="fas fa-tachometer-alt"></i> Dashboard
           </a>
-          <a mat-menu-item routerLink="/apprenant/profile">
+          <a mat-menu-item [routerLink]="getProfileRoute()">
             <i class="fas fa-user"></i> Profil
           </a>
           <button mat-menu-item (click)="logout()">
@@ -104,15 +104,15 @@
       <i class="fas fa-info-circle"></i>
       {{ 'NAV.PRESENTATION' | translate }}
     </a>
-    <a routerLink="/apprenant/cours" routerLinkActive="active" class="nav-link" (click)="toggleMenu()">
+    <a [routerLink]="getCoursesRoute()" routerLinkActive="active" class="nav-link" (click)="toggleMenu()">
       <i class="fas fa-book-open"></i>
       {{ 'NAV.COURSES' | translate }}
     </a>
-    <a routerLink="/apprenant/qcm" routerLinkActive="active" class="nav-link" (click)="toggleMenu()">
+    <a [routerLink]="getQcmRoute()" routerLinkActive="active" class="nav-link" (click)="toggleMenu()">
       <i class="fas fa-clipboard-check"></i>
       {{ 'NAV.QCM' | translate }}
     </a>
-    <a routerLink="/apprenant/chatbot" routerLinkActive="active" class="nav-link" (click)="toggleMenu()">
+    <a [routerLink]="getChatbotRoute()" routerLinkActive="active" class="nav-link" (click)="toggleMenu()">
       <i class="fas fa-robot"></i>
       Chatbot
     </a>

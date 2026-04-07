@@ -4,6 +4,8 @@ API Statistiques — KPIs, compteurs, données temps réel.
 from fastapi import APIRouter, Depends
 from sqlalchemy.orm import Session
 from sqlalchemy import func
+from datetime import datetime
+from collections import OrderedDict
 
 from app.database import get_db
 from app.models.user import User, UserRole
@@ -63,6 +65,127 @@ def admin_statistics(admin: User = Depends(require_admin), db: Session = Depends
             "total": total_courses,
             "published": published_courses,
         },
+    }
+
+
+@router.get("/admin/details")
+def admin_statistics_details(admin: User = Depends(require_admin), db: Session = Depends(get_db)):
+    """Données détaillées pour rendre le dashboard admin entièrement dynamique."""
+    now = datetime.utcnow()
+
+    # 7 derniers mois (incluant le mois courant)
+    month_keys = []
+    month_labels = OrderedDict()
+    for i in range(6, -1, -1):
+        month = ((now.month - i - 1) % 12) + 1
+        year = now.year + ((now.month - i - 1) // 12)
+        key = f"{year:04d}-{month:02d}"
+        month_keys.append((year, month))
+        month_labels[key] = 0
+
+    users = db.query(User).all()
+    for user in users:
+        created = getattr(user, "created_at", None)
+        if not created:
+            continue
+        key = created.strftime("%Y-%m")
+        if key in month_labels:
+            month_labels[key] += 1
+
+    monthly_registrations = [
+        {
+            "label": f"{month:02d}/{str(year)[-2:]}",
+            "count": month_labels[f"{year:04d}-{month:02d}"],
+        }
+        for year, month in month_keys
+    ]
+
+    qcm_items = db.query(QCM).all()
+    qcm_category_map = {q.id: (q.category or "general") for q in qcm_items}
+    qcm_category_labels = {
+        "code_route": "Code route",
+        "signalisation": "Signalisation",
+        "securite": "Sécurité",
+        "priorite": "Priorité",
+        "infractions": "Infractions",
+        "general": "Général",
+    }
+    category_acc = {}
+    results = db.query(UserQCMResult).all()
+    for result in results:
+        category = qcm_category_map.get(result.qcm_id, "general")
+        if category not in category_acc:
+            category_acc[category] = {"count": 0, "passed": 0}
+        category_acc[category]["count"] += 1
+        if result.passed:
+            category_acc[category]["passed"] += 1
+
+    qcm_success_by_category = []
+    for category, values in category_acc.items():
+        count = values["count"]
+        success_rate = round((values["passed"] / count) * 100, 1) if count > 0 else 0
+        qcm_success_by_category.append(
+            {
+                "category": category,
+                "label": qcm_category_labels.get(category, category.replace("_", " ").title()),
+                "success_rate": success_rate,
+                "attempts": count,
+            }
+        )
+
+    qcm_success_by_category.sort(key=lambda x: x["attempts"], reverse=True)
+    qcm_success_by_category = qcm_success_by_category[:5]
+
+    top_courses = []
+    courses = db.query(Course).order_by(Course.created_at.desc()).limit(5).all()
+    for course in courses:
+        top_courses.append(
+            {
+                "title": course.title,
+                "is_published": bool(course.is_published),
+                "created_at": course.created_at,
+                "category": course.category,
+            }
+        )
+
+    recent_activities = []
+    new_users = db.query(User).order_by(User.created_at.desc()).limit(5).all()
+    for user in new_users:
+        recent_activities.append(
+            {
+                "type": "user_register",
+                "user": user.username,
+                "action": "s'est inscrit sur la plateforme",
+                "created_at": user.created_at,
+            }
+        )
+
+    latest_results = (
+        db.query(UserQCMResult, User, QCM)
+        .join(User, User.id == UserQCMResult.user_id)
+        .join(QCM, QCM.id == UserQCMResult.qcm_id)
+        .order_by(UserQCMResult.completed_at.desc())
+        .limit(5)
+        .all()
+    )
+    for result, user, qcm in latest_results:
+        recent_activities.append(
+            {
+                "type": "qcm_result",
+                "user": user.username,
+                "action": f"a terminé le QCM '{qcm.title}' avec {round(result.score)}%",
+                "created_at": result.completed_at,
+            }
+        )
+
+    recent_activities.sort(key=lambda x: x.get("created_at") or datetime.min, reverse=True)
+    recent_activities = recent_activities[:8]
+
+    return {
+        "monthly_registrations": monthly_registrations,
+        "qcm_success_by_category": qcm_success_by_category,
+        "top_courses": top_courses,
+        "recent_activities": recent_activities,
     }
 
 

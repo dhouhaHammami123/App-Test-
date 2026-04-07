@@ -68,4 +68,32 @@ export class Header {
       default: return '/apprenant/dashboard';
     }
   }
+
+  getChatbotRoute(): string {
+    const user = this.authService.currentUser();
+    if (!user) return '/auth/login';
+    if (user.role === 'admin') return '/admin/chatbot-training';
+    return '/apprenant/chatbot';
+  }
+
+  getCoursesRoute(): string {
+    const user = this.authService.currentUser();
+    if (!user) return '/auth/login';
+    if (user.role === 'admin' || user.role === 'formateur') return '/formateur/cours';
+    return '/apprenant/cours';
+  }
+
+  getQcmRoute(): string {
+    const user = this.authService.currentUser();
+    if (!user) return '/auth/login';
+    if (user.role === 'admin') return '/admin/qcm';
+    return '/apprenant/qcm';
+  }
+
+  getProfileRoute(): string {
+    const user = this.authService.currentUser();
+    if (!user) return '/auth/login';
+    if (user.role === 'apprenant') return '/apprenant/profile';
+    return this.getDashboardRoute();
+  }
 }

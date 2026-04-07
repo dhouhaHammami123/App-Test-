@@ -1,142 +1,143 @@
 <div class="admin-dashboard">
-  <!-- Header -->
-  <div class="dashboard-header">
-    <div class="header-content">
-      <div class="welcome-text">
-        <h1>Tableau de bord Administrateur</h1>
-        <p>Bienvenue ! Voici un aperçu de votre plateforme.</p>
-      </div>
-      <div class="header-date">
-        <i class="fas fa-calendar-alt"></i>
-        <span>{{ currentDate | date:'EEEE d MMMM yyyy':'':'fr' }}</span>
-      </div>
-    </div>
+  <div *ngIf="error()" class="alert alert-danger mb-3">
+    {{ error() }}
   </div>
 
-  <!-- KPI Cards -->
-  <div class="kpi-grid">
-    @for (kpi of kpis; track kpi.title) {
-    <div class="kpi-card" [ngClass]="'kpi-' + kpi.color">
-      <div class="kpi-icon">
-        <i [class]="kpi.icon"></i>
-      </div>
-      <div class="kpi-content">
-        <span class="kpi-value">{{ kpi.value }}</span>
-        <span class="kpi-title">{{ kpi.title }}</span>
-      </div>
-      <div class="kpi-trend" [class.trend-up]="kpi.trend === 'up'" [class.trend-down]="kpi.trend === 'down'">
-        <i [class]="kpi.trend === 'up' ? 'fas fa-arrow-up' : 'fas fa-arrow-down'"></i>
-        {{ kpi.change }}
-      </div>
-    </div>
-    }
+  <div *ngIf="loading()" class="text-center py-5">
+    <div class="spinner-border text-primary" role="status"></div>
   </div>
 
-  <!-- Quick Actions -->
-  <div class="quick-actions">
-    <h3><i class="fas fa-bolt"></i> Actions rapides</h3>
-    <div class="actions-grid">
-      @for (action of quickActions; track action.label) {
-      <a [routerLink]="action.route" class="action-btn" [ngClass]="action.color">
-        <i [class]="action.icon"></i>
-        <span>{{ action.label }}</span>
-      </a>
-      }
-    </div>
-  </div>
-
-  <!-- Charts Section -->
-  <div class="charts-grid">
-    <!-- Users Evolution Chart -->
-    <div class="chart-card">
-      <div class="chart-header">
-        <h3><i class="fas fa-chart-line"></i> Évolution des inscriptions</h3>
-        <span class="chart-period">7 derniers mois</span>
-      </div>
-      <div class="chart-body">
-        <canvas baseChart [data]="usersChartData" [options]="usersChartOptions" type="line">
-        </canvas>
-      </div>
-    </div>
-
-    <!-- QCM Results Chart -->
-    <div class="chart-card">
-      <div class="chart-header">
-        <h3><i class="fas fa-chart-bar"></i> Taux de réussite par QCM</h3>
-        <span class="chart-period">Ce mois</span>
-      </div>
-      <div class="chart-body">
-        <canvas baseChart [data]="qcmChartData" [options]="qcmChartOptions" type="bar">
-        </canvas>
-      </div>
-    </div>
-  </div>
-
-  <!-- Bottom Section -->
-  <div class="bottom-grid">
-    <!-- User Distribution -->
-    <div class="widget-card">
-      <div class="widget-header">
-        <h3><i class="fas fa-users-cog"></i> Répartition des utilisateurs</h3>
-      </div>
-      <div class="widget-body chart-container">
-        <canvas baseChart [data]="userTypesChartData" [options]="userTypesChartOptions" type="doughnut">
-        </canvas>
-        <div class="chart-center-text">
-          <span class="total-value">1248</span>
-          <span class="total-label">Total</span>
+  <ng-container *ngIf="!loading()">
+    <!-- Header -->
+    <div class="dashboard-header">
+      <div class="header-content">
+        <div class="welcome-text">
+          <h1>Tableau de bord Administrateur</h1>
+          <p>Bienvenue ! Voici un aperçu de votre plateforme.</p>
+        </div>
+        <div class="header-date">
+          <i class="fas fa-calendar-alt"></i>
+          <span>{{ currentDate | date:'EEEE d MMMM yyyy':'':'fr' }}</span>
         </div>
       </div>
     </div>
 
-    <!-- Top Courses -->
-    <div class="widget-card">
-      <div class="widget-header">
-        <h3><i class="fas fa-trophy"></i> Cours les plus populaires</h3>
-        <a routerLink="/formateur/cours" class="view-all">Voir tout</a>
+    <!-- KPI Cards -->
+    <div class="kpi-grid">
+      <div class="kpi-card" [ngClass]="'kpi-' + kpi.color" *ngFor="let kpi of kpis">
+        <div class="kpi-icon">
+          <i [class]="kpi.icon"></i>
+        </div>
+        <div class="kpi-content">
+          <span class="kpi-value">{{ kpi.value }}</span>
+          <span class="kpi-title">{{ kpi.title }}</span>
+        </div>
+        <div class="kpi-trend" [class.trend-up]="kpi.trend === 'up'" [class.trend-down]="kpi.trend === 'down'">
+          <i [class]="kpi.trend === 'up' ? 'fas fa-arrow-up' : 'fas fa-arrow-down'"></i>
+          {{ kpi.change }}
+        </div>
       </div>
-      <div class="widget-body">
-        <div class="course-list">
-          @for (course of topCourses; track course.title; let i = $index) {
-          <div class="course-item">
-            <div class="course-rank">{{ i + 1 }}</div>
-            <div class="course-info">
-              <span class="course-title">{{ course.title }}</span>
-              <span class="course-stats">
-                <i class="fas fa-eye"></i> {{ course.views }} vues
-              </span>
-            </div>
-            <div class="course-completion">
-              <div class="progress-bar">
-                <div class="progress-fill" [style.width.%]="course.completion"></div>
+    </div>
+
+    <!-- Quick Actions -->
+    <div class="quick-actions">
+      <h3><i class="fas fa-bolt"></i> Actions rapides</h3>
+      <div class="actions-grid">
+        <a [routerLink]="action.route" class="action-btn" [ngClass]="action.color" *ngFor="let action of quickActions">
+          <i [class]="action.icon"></i>
+          <span>{{ action.label }}</span>
+        </a>
+      </div>
+    </div>
+
+    <!-- Charts Section -->
+    <div class="charts-grid">
+      <!-- Users Evolution Chart -->
+      <div class="chart-card">
+        <div class="chart-header">
+          <h3><i class="fas fa-chart-line"></i> Évolution des inscriptions</h3>
+          <span class="chart-period">7 derniers mois</span>
+        </div>
+        <div class="chart-body">
+          <canvas baseChart [data]="usersChartData" [options]="usersChartOptions" type="line">
+          </canvas>
+        </div>
+      </div>
+
+      <!-- QCM Results Chart -->
+      <div class="chart-card">
+        <div class="chart-header">
+          <h3><i class="fas fa-chart-bar"></i> Taux de réussite par QCM</h3>
+          <span class="chart-period">Ce mois</span>
+        </div>
+        <div class="chart-body">
+          <canvas baseChart [data]="qcmChartData" [options]="qcmChartOptions" type="bar">
+          </canvas>
+        </div>
+      </div>
+    </div>
+
+    <!-- Bottom Section -->
+    <div class="bottom-grid">
+      <!-- User Distribution -->
+      <div class="widget-card">
+        <div class="widget-header">
+          <h3><i class="fas fa-users-cog"></i> Répartition des utilisateurs</h3>
+        </div>
+        <div class="widget-body chart-container">
+          <canvas baseChart [data]="userTypesChartData" [options]="userTypesChartOptions" type="doughnut">
+          </canvas>
+          <div class="chart-center-text">
+            <span class="total-value">{{ totalUsers }}</span>
+            <span class="total-label">Total</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Top Courses -->
+      <div class="widget-card">
+        <div class="widget-header">
+          <h3><i class="fas fa-trophy"></i> Cours les plus populaires</h3>
+          <a routerLink="/formateur/cours" class="view-all">Voir tout</a>
+        </div>
+        <div class="widget-body">
+          <div class="course-list">
+            <div class="course-item" *ngFor="let course of topCourses; let i = index">
+              <div class="course-rank">{{ i + 1 }}</div>
+              <div class="course-info">
+                <span class="course-title">{{ course.title }}</span>
+                <span class="course-stats">
+                  <i class="fas fa-tag"></i> {{ course.category }}
+                </span>
               </div>
-              <span class="completion-value">{{ course.completion }}%</span>
+              <div class="course-completion">
+                <span class="completion-value" [class]="course.badgeClass">{{ course.status }}</span>
+              </div>
             </div>
+            <div *ngIf="topCourses.length === 0" class="text-muted p-3">Aucun cours disponible.</div>
           </div>
-          }
         </div>
       </div>
-    </div>
 
-    <!-- Recent Activity -->
-    <div class="widget-card">
-      <div class="widget-header">
-        <h3><i class="fas fa-clock"></i> Activités récentes</h3>
-      </div>
-      <div class="widget-body">
-        <div class="activity-list">
-          @for (activity of recentActivities(); track activity.time) {
-          <div class="activity-item">
-            <div class="activity-avatar">{{ activity.avatar }}</div>
-            <div class="activity-content">
-              <span class="activity-user">{{ activity.user }}</span>
-              <span class="activity-action">{{ activity.action }}</span>
+      <!-- Recent Activity -->
+      <div class="widget-card">
+        <div class="widget-header">
+          <h3><i class="fas fa-clock"></i> Activités récentes</h3>
+        </div>
+        <div class="widget-body">
+          <div class="activity-list">
+            <div class="activity-item" *ngFor="let activity of recentActivities()">
+              <div class="activity-avatar">{{ activity.avatar }}</div>
+              <div class="activity-content">
+                <span class="activity-user">{{ activity.user }}</span>
+                <span class="activity-action">{{ activity.action }}</span>
+              </div>
+              <div class="activity-time">{{ activity.time }}</div>
             </div>
-            <div class="activity-time">{{ activity.time }}</div>
+            <div *ngIf="recentActivities().length === 0" class="text-muted p-3">Aucune activité récente.</div>
           </div>
-          }
         </div>
       </div>
     </div>
-  </div>
+  </ng-container>
 </div>
