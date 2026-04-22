@@ -11,16 +11,32 @@ export interface ChatRequest {
 }
 
 export interface SignInfo {
+    id?: string;
     name: string;
-    description: string;
+    name_fr?: string;
+    name_ar?: string;
     image_svg?: string;
+    image?: string;
     category?: string;
+    category_label?: string;
+    category_emoji?: string;
+    category_color?: string;
+    description?: string;
+}
+
+export interface SourceInfo {
+    citation_id?: string;
+    content_preview: string;
+    source: string;
+    language: string;
+    score?: number;
 }
 
 export interface ChatResponse {
     answer: string;
     language: string;
-    sources_count: number;
+    context_found: boolean;
+    sources: SourceInfo[];
     signs?: SignInfo[];
 }
 

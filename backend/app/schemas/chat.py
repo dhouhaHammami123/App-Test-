@@ -28,9 +28,11 @@ class ChatRequest(BaseModel):
 
 class SourceInfo(BaseModel):
     """Information sur une source utilisée."""
+    citation_id: Optional[str] = None
     content_preview: str
     source: str
     language: str
+    score: Optional[float] = None
 
 
 class SignInfo(BaseModel):

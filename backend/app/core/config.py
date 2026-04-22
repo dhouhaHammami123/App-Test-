@@ -57,7 +57,11 @@ class Settings(BaseSettings):
     # --- RAG Parameters ---
     CHUNK_SIZE: int = 800
     CHUNK_OVERLAP: int = 150
+    CHUNKING_MODE: str = "smart"  # smart | recursive
+    CUSTOM_SPLIT_PATTERN_FR: str = ""
+    CUSTOM_SPLIT_PATTERN_AR: str = ""
     TOP_K_RESULTS: int = 4
+    MIN_SIMILARITY_SCORE: float = 0.35
     MAX_TOKENS: int = 1024
 
     class Config:

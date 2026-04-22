@@ -30,6 +30,9 @@ class QCM(Base):
     duration_minutes = Column(Integer, default=20)  # durée en minutes
     pass_score = Column(Integer, default=70)  # score minimum pour réussir (%)
     is_published = Column(Boolean, default=False)
+    is_generated = Column(Boolean, default=False)  # QCM genere automatiquement (LLM)
+    generation_mode = Column(String(20), nullable=True)  # general | specific
+    generation_theme = Column(String(100), nullable=True)  # theme si mode specifique
     created_by = Column(Integer, ForeignKey("users.id"), nullable=False)
     created_at = Column(DateTime, server_default=func.now(), nullable=False)
     updated_at = Column(DateTime, server_default=func.now(), onupdate=func.now(), nullable=False)

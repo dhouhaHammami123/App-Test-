@@ -7,6 +7,7 @@ export interface AdminStats {
   users: { total: number; active: number; admins: number; formateurs: number; apprenants: number };
   qcm: { total: number; published: number; total_results: number; avg_score: number; pass_rate: number };
   courses: { total: number; published: number };
+  feedback: { total: number; positive: number; negative: number; positive_ratio: number };
 }
 
 export interface AdminDashboardDetails {

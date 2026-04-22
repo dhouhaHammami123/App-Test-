@@ -11,6 +11,7 @@ from app.database import get_db
 from app.models.user import User, UserRole
 from app.models.qcm import QCM, UserQCMResult
 from app.models.course import Course
+from app.models.feedback import Feedback
 from app.services.auth_service import get_current_user
 
 router = APIRouter(prefix="/api/statistics", tags=["Statistics"])
@@ -46,6 +47,11 @@ def admin_statistics(admin: User = Depends(require_admin), db: Session = Depends
     total_courses = db.query(func.count(Course.id)).scalar() or 0
     published_courses = db.query(func.count(Course.id)).filter(Course.is_published == True).scalar() or 0
 
+    total_feedback = db.query(func.count(Feedback.id)).scalar() or 0
+    positive_feedback = db.query(func.count(Feedback.id)).filter(Feedback.is_positive == True).scalar() or 0
+    negative_feedback = total_feedback - positive_feedback
+    positive_ratio = round((positive_feedback / total_feedback * 100), 1) if total_feedback > 0 else 0.0
+
     return {
         "users": {
             "total": total_users,
@@ -64,6 +70,12 @@ def admin_statistics(admin: User = Depends(require_admin), db: Session = Depends
         "courses": {
             "total": total_courses,
             "published": published_courses,
+        },
+        "feedback": {
+            "total": total_feedback,
+            "positive": positive_feedback,
+            "negative": negative_feedback,
+            "positive_ratio": positive_ratio,
         },
     }
 

@@ -59,6 +59,23 @@ export interface QCMDetail {
   questions: QuestionItem[];
 }
 
+export interface QCMGenerateRequest {
+  mode: 'general' | 'specific';
+  theme?: string;
+  themes?: string[];
+  question_count: number;
+  duration_minutes: number;
+  language: 'fr' | 'ar';
+  difficulty: 'facile' | 'moyen' | 'difficile';
+}
+
+export interface QCMGenerateResponse {
+  qcm_id: number;
+  title: string;
+  questions_count: number;
+  duration_minutes: number;
+}
+
 export interface PaginatedQCM {
   qcms: QCMListItem[];
   total: number;
@@ -160,6 +177,21 @@ export class QcmService {
 
   submitQcm(id: number, answers: SubmitAnswer[], durationSeconds?: number): Observable<QCMResult> {
     return this.http.post<QCMResult>(`${this.api}/${id}/submit`, {
+      answers,
+      duration_seconds: durationSeconds,
+    });
+  }
+
+  generateQcm(payload: QCMGenerateRequest): Observable<QCMGenerateResponse> {
+    return this.http.post<QCMGenerateResponse>(`${this.api}/generate`, payload);
+  }
+
+  getGeneratedQcmForTest(id: number): Observable<QCMDetail> {
+    return this.http.get<QCMDetail>(`${this.api}/generated/${id}`);
+  }
+
+  submitGeneratedQcm(id: number, answers: SubmitAnswer[], durationSeconds?: number): Observable<QCMResult> {
+    return this.http.post<QCMResult>(`${this.api}/generated/${id}/submit`, {
       answers,
       duration_seconds: durationSeconds,
     });

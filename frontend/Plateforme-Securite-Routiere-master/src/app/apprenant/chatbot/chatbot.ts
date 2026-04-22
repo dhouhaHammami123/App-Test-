@@ -1,7 +1,7 @@
 import { Component, signal, ElementRef, ViewChild, AfterViewChecked, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
-import { ChatbotService, ChatResponse, SignInfo } from '../../core/services/chatbot.service';
+import { ChatbotService, ChatResponse, SignInfo, SourceInfo } from '../../core/services/chatbot.service';
 import { AuthService } from '../../core/services/auth.service';
 import { DomSanitizer, SafeHtml } from '@angular/platform-browser';
 
@@ -12,7 +12,13 @@ interface Message {
   timestamp: Date;
   isTyping?: boolean;
   signs?: SignInfo[];
+  sources?: SourceInfo[];
+  contextFound?: boolean;
   feedbackGiven?: 'positive' | 'negative' | null;
+  feedbackComment?: string;
+  feedbackSubmitted?: boolean;
+  feedbackSubmitting?: boolean;
+  feedbackError?: string;
   imageUrl?: string;
 }
 
@@ -163,6 +169,8 @@ export class Chatbot implements AfterViewChecked {
             sender: 'bot',
             timestamp: new Date(),
             signs: response.signs || [],
+            sources: response.sources || [],
+            contextFound: response.context_found,
             feedbackGiven: null,
           };
           this.messages.update(msgs => [...msgs, botMsg]);
@@ -207,10 +215,30 @@ export class Chatbot implements AfterViewChecked {
 
     this.chatbotService.detectSign(file, 'fr', this.currentConversationId || undefined).subscribe({
       next: (result) => {
-        let content = `🚦 **${result.sign_name}**\n\n`;
-        content += `📋 ${result.description}\n\n`;
-        content += `📂 Catégorie : ${result.category}\n`;
-        content += `🎯 Confiance : ${result.confidence}\n\n`;
+        const signName = result.sign_name && result.sign_name !== 'undefined'
+          ? result.sign_name
+          : 'Panneau detecte';
+        const description = result.description && result.description !== 'undefined'
+          ? result.description
+          : 'Analyse terminee.';
+        const category = result.category && result.category !== 'undefined'
+          ? result.category
+          : '';
+        const confidence = result.confidence && result.confidence !== 'undefined'
+          ? result.confidence
+          : '';
+
+        let content = `🚦 **${signName}**\n\n`;
+        content += `📋 ${description}\n\n`;
+        if (category) {
+          content += `📂 Catégorie : ${category}\n`;
+        }
+        if (confidence) {
+          content += `🎯 Confiance : ${confidence}\n`;
+        }
+        if (category || confidence) {
+          content += '\n';
+        }
         if (result.rules?.length) {
           content += `📜 Règles :\n`;
           result.rules.forEach(r => content += `• ${r}\n`);
@@ -312,19 +340,73 @@ export class Chatbot implements AfterViewChecked {
 
   giveFeedback(message: Message, isPositive: boolean): void {
     if (message.feedbackGiven) return;
-    message.feedbackGiven = isPositive ? 'positive' : 'negative';
+    const feedbackGiven = isPositive ? 'positive' : 'negative';
+    this.updateMessage(message.id, {
+      feedbackGiven,
+      feedbackError: undefined,
+      feedbackSubmitted: isPositive ? true : false,
+      feedbackSubmitting: false,
+      feedbackComment: message.feedbackComment || '',
+    });
 
-    const allMsgs = this.messages();
-    const idx = allMsgs.findIndex(m => m.id === message.id);
-    const userQuestion = idx > 0 ? allMsgs[idx - 1].content : '';
+    if (isPositive) {
+      const userQuestion = this.getUserQuestionFor(message);
+      this.chatbotService.submitFeedback({
+        session_id: this.sessionId,
+        question: userQuestion,
+        answer: message.content,
+        language: 'fr',
+        is_positive: true,
+      }).subscribe({
+        next: () => { /* deja confirme visuellement */ },
+        error: () => {
+          this.updateMessage(message.id, {
+            feedbackSubmitted: false,
+            feedbackError: 'Erreur lors de l\'envoi du feedback.'
+          });
+        }
+      });
+    }
+  }
 
+  submitNegativeFeedback(message: Message): void {
+    if (message.feedbackGiven !== 'negative' || message.feedbackSubmitted) return;
+    const userQuestion = this.getUserQuestionFor(message);
+    this.updateMessage(message.id, { feedbackError: undefined, feedbackSubmitting: true });
     this.chatbotService.submitFeedback({
       session_id: this.sessionId,
       question: userQuestion,
       answer: message.content,
       language: 'fr',
-      is_positive: isPositive,
-    }).subscribe();
+      is_positive: false,
+      comment: message.feedbackComment || undefined,
+    }).subscribe({
+      next: () => {
+        this.updateMessage(message.id, {
+          feedbackSubmitted: true,
+          feedbackSubmitting: false,
+        });
+      },
+      error: () => {
+        this.updateMessage(message.id, {
+          feedbackSubmitted: false,
+          feedbackSubmitting: false,
+          feedbackError: 'Erreur lors de l\'envoi du feedback.'
+        });
+      }
+    });
+  }
+
+  private getUserQuestionFor(message: Message): string {
+    const allMsgs = this.messages();
+    const idx = allMsgs.findIndex(m => m.id === message.id);
+    return idx > 0 ? allMsgs[idx - 1].content : '';
+  }
+
+  private updateMessage(id: number, patch: Partial<Message>): void {
+    this.messages.update(msgs =>
+      msgs.map(msg => msg.id === id ? { ...msg, ...patch } : msg)
+    );
   }
 
   sanitizeSvg(svg: string): SafeHtml {

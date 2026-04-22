@@ -118,6 +118,10 @@ export const routes: Routes = [
         loadComponent: () => import('./apprenant/qcm-list/qcm-list').then(m => m.QcmList)
       },
       {
+        path: 'qcm/generate',
+        loadComponent: () => import('./apprenant/qcm-generate/qcm-generate').then(m => m.QcmGenerate)
+      },
+      {
         path: 'qcm/:id',
         loadComponent: () => import('./apprenant/qcm-test/qcm-test').then(m => m.QcmTest)
       },

@@ -66,6 +66,12 @@
             </div>
             }
             <div class="message-content" [innerHTML]="message.content | slice:0:5000"></div>
+            @if (message.sender === 'bot' && message.contextFound === false) {
+            <div class="no-context-note">
+              <i class="fas fa-info-circle"></i>
+              Réponse bloquée: contexte documentaire insuffisant ou citations non conformes.
+            </div>
+            }
             @if (message.signs && message.signs.length > 0) {
             <div class="signs-container">
               @for (sign of message.signs; track sign.name) {
@@ -77,6 +83,24 @@
                   <strong>{{ sign.name }}</strong>
                   <small>{{ sign.category }}</small>
                 </div>
+              </div>
+              }
+            </div>
+            }
+            @if (message.sender === 'bot' && message.sources && message.sources.length > 0) {
+            <div class="sources-container">
+              <div class="sources-title"><i class="fas fa-book-open"></i> Justifications documentaires</div>
+              @for (source of message.sources; track source.citation_id) {
+              <div class="source-item">
+                <div class="source-meta">
+                  <span class="source-citation">[{{ source.citation_id }}]</span>
+                  <span class="source-name">{{ source.source }}</span>
+                  <span class="source-lang">{{ source.language }}</span>
+                  @if (source.score !== undefined) {
+                  <span class="source-score">score: {{ source.score }}</span>
+                  }
+                </div>
+                <div class="source-preview">{{ source.content_preview }}</div>
               </div>
               }
             </div>
@@ -99,6 +123,52 @@
                 [disabled]="message.feedbackGiven !== null" (click)="giveFeedback(message, false)"
                 title="Pas utile">👎</button>
             </div>
+            @if (message.feedbackGiven === 'positive' && message.feedbackSubmitted) {
+            <div class="feedback-alert success">
+              Merci pour votre retour. Votre feedback nous aide a ameliorer les reponses.
+            </div>
+            }
+            @if (message.feedbackGiven === 'positive' && message.feedbackError) {
+            <div class="feedback-alert error">
+              {{ message.feedbackError }}
+            </div>
+            }
+            @if (message.feedbackGiven === 'negative' && !message.feedbackSubmitted) {
+            <div class="feedback-panel">
+              <div class="feedback-panel-title">Desole que cette reponse ne vous ait pas aide.</div>
+              <div class="feedback-panel-subtitle">Consultez ces sources officielles :</div>
+              <div class="feedback-sites">
+                <a class="feedback-site" href="https://www.mtc.gov.tn" target="_blank" rel="noopener">
+                  Ministere du Transport
+                </a>
+                <a class="feedback-site" href="https://www.antt.tn" target="_blank" rel="noopener">
+                  ANTT
+                </a>
+                <a class="feedback-site" href="https://www.securite-routiere.tn" target="_blank" rel="noopener">
+                  Securite routiere (si disponible)
+                </a>
+              </div>
+              <label class="feedback-label" for="feedback-{{ message.id }}">Qu'est-ce qui manquait ? (optionnel)</label>
+              <textarea id="feedback-{{ message.id }}" class="feedback-textarea" rows="2"
+                [(ngModel)]="message.feedbackComment" [disabled]="!!message.feedbackSubmitting"></textarea>
+              <div class="feedback-actions">
+                <button class="feedback-send" (click)="submitNegativeFeedback(message)"
+                  [disabled]="!!message.feedbackSubmitting">
+                  Envoyer
+                </button>
+              </div>
+              @if (message.feedbackError) {
+              <div class="feedback-alert error">
+                {{ message.feedbackError }}
+              </div>
+              }
+            </div>
+            }
+            @if (message.feedbackGiven === 'negative' && message.feedbackSubmitted) {
+            <div class="feedback-alert success">
+              Merci pour votre retour.
+            </div>
+            }
             }
             }
           </div>

@@ -186,6 +186,25 @@ class QCMResultResponse(BaseModel):
         from_attributes = True
 
 
+# --- Generation automatique ---
+
+class QCMGenerateRequest(BaseModel):
+    mode: str = Field("general", pattern="^(general|specific)$")
+    theme: Optional[str] = Field(None, max_length=100)
+    themes: Optional[List[str]] = None
+    question_count: int = Field(20, ge=10, le=40)
+    duration_minutes: int = Field(20, ge=0, le=180)
+    language: str = Field("fr", pattern="^(fr|ar)$")
+    difficulty: str = Field("moyen", pattern="^(facile|moyen|difficile)$")
+
+
+class QCMGenerateResponse(BaseModel):
+    qcm_id: int
+    title: str
+    questions_count: int
+    duration_minutes: int
+
+
 class PaginatedQCMResponse(BaseModel):
     qcms: List[QCMListResponse]
     total: int

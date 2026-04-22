@@ -2,6 +2,7 @@
 API QCM - CRUD admin + passage QCM apprenant.
 """
 import json
+import logging
 import re
 from typing import List, Optional
 
@@ -24,10 +25,14 @@ from app.schemas.qcm import (
     QCMResultResponse,
     QCMUpdate,
     SubmitQCMRequest,
+    QCMGenerateRequest,
+    QCMGenerateResponse,
 )
+from app.services.qcm_generator import generate_qcm_from_docs
 from app.services.auth_service import get_current_user
 
 router = APIRouter(prefix="/api/qcm", tags=["QCM"])
+_LOGGER = logging.getLogger(__name__)
 
 DEFAULT_QCM_CATEGORIES = [
     ("code_route", "Code de la route"),
@@ -36,6 +41,8 @@ DEFAULT_QCM_CATEGORIES = [
     ("conduite", "Conduite"),
     ("general", "General"),
 ]
+
+ALLOWED_QCM_COUNTS = {20, 25, 30}
 
 
 # --- Helpers ---
@@ -54,6 +61,20 @@ def _slugify(value: str) -> str:
     value = value.replace("ç", "c")
     value = re.sub(r"[^a-z0-9]+", "_", value)
     return value.strip("_")
+
+
+def _truncate_text(value: str, max_len: int) -> str:
+    if len(value) <= max_len:
+        return value
+    return value[: max_len - 3].rstrip() + "..."
+
+
+def _build_theme_title(theme_text: str) -> str:
+    return _truncate_text(f"QCM - {theme_text}", 200)
+
+
+def _build_theme_description(theme_text: str) -> str:
+    return _truncate_text(f"Quiz sur: {theme_text}", 500)
 
 
 def _ensure_default_categories(db: Session) -> None:
@@ -115,6 +136,18 @@ def _qcm_to_public_response(qcm: QCM, category_cache: dict) -> QCMPublicResponse
     payload = QCMPublicResponse.model_validate(qcm)
     payload.category_name = category_cache.get(qcm.category, qcm.category)
     return payload
+
+
+def _fetch_generated_questions(db: Session, limit: int = 500) -> List[str]:
+    rows = (
+        db.query(Question.text)
+        .join(QCM, QCM.id == Question.qcm_id)
+        .filter(QCM.is_generated == True)
+        .order_by(Question.id.desc())
+        .limit(limit)
+        .all()
+    )
+    return [r[0] for r in rows if r and r[0]]
 
 
 # ===================== CATEGORIES =====================
@@ -258,12 +291,120 @@ def create_qcm(data: QCMCreate, admin: User = Depends(require_admin), db: Sessio
     return _qcm_to_detail_response(qcm, cache)
 
 
+# ===================== AUTO-GENERATION =====================
+
+@router.post("/generate", response_model=QCMGenerateResponse)
+def generate_qcm(
+    data: QCMGenerateRequest,
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    """Generer un QCM automatiquement via LLM (independant du RAG)."""
+    _ensure_default_categories(db)
+
+    if data.question_count not in ALLOWED_QCM_COUNTS:
+        raise HTTPException(400, "Le nombre de questions doit etre 20, 25 ou 30")
+
+    raw_themes = [t.strip() for t in (data.themes or []) if t and t.strip()]
+    themes: List[str] = []
+    seen = set()
+    for theme in raw_themes:
+        key = theme.lower()
+        if key in seen:
+            continue
+        seen.add(key)
+        themes.append(theme)
+    theme_text = ", ".join(themes) if themes else (data.theme or "").strip()
+
+    if data.mode == "specific" and not theme_text:
+        raise HTTPException(400, "Le theme est requis pour le mode specifique")
+
+    existing_questions = _fetch_generated_questions(db)
+
+    try:
+        payload = generate_qcm_from_docs(
+            language=data.language,
+            mode=data.mode,
+            theme=theme_text if theme_text else None,
+            question_count=data.question_count,
+            difficulty=data.difficulty,
+            existing_questions=existing_questions,
+        )
+    except ValueError as e:
+        raise HTTPException(400, str(e))
+    except Exception as exc:
+        _LOGGER.exception("Erreur generation QCM: %s", exc)
+        raise HTTPException(500, f"Echec de generation du QCM: {exc}")
+
+    title = payload.get("title") or "QCM genere"
+    description = payload.get("description") or "QCM auto-genere"
+
+    if data.mode == "specific" and theme_text:
+        title = _build_theme_title(theme_text)
+        description = _build_theme_description(theme_text)
+
+    category_slug = "general"
+    if data.mode == "specific" and theme_text:
+        candidate = _slugify(theme_text)
+        category = _get_active_category_by_slug(db, candidate)
+        if category:
+            category_slug = category.slug
+
+    stored_theme = _truncate_text(theme_text, 100) if theme_text else None
+
+    qcm = QCM(
+        title=title,
+        description=description,
+        category=category_slug,
+        difficulty=data.difficulty,
+        duration_minutes=data.duration_minutes,
+        pass_score=70,
+        created_by=current_user.id,
+        is_generated=True,
+        generation_mode=data.mode,
+        generation_theme=stored_theme,
+    )
+    db.add(qcm)
+    db.flush()
+
+    for idx, q_data in enumerate(payload.get("questions", []), start=1):
+        answers = q_data.get("answers") or []
+        if not any(a.get("is_correct") for a in answers):
+            raise HTTPException(400, "Chaque question doit avoir une bonne reponse")
+
+        question = Question(
+            qcm_id=qcm.id,
+            text=q_data.get("text", "").strip(),
+            explanation=q_data.get("explanation"),
+            order=idx,
+        )
+        db.add(question)
+        db.flush()
+
+        for a_data in answers[:4]:
+            db.add(Answer(
+                question_id=question.id,
+                text=(a_data.get("text") or "").strip(),
+                is_correct=bool(a_data.get("is_correct")),
+            ))
+
+    db.commit()
+
+    return QCMGenerateResponse(
+        qcm_id=qcm.id,
+        title=qcm.title,
+        questions_count=len(payload.get("questions", [])),
+        duration_minutes=qcm.duration_minutes,
+    )
+
+
 @router.get("/admin/list", response_model=PaginatedQCMResponse)
 def admin_list_qcms(
     page: int = Query(1, ge=1),
     limit: int = Query(10, ge=1, le=50),
     category: Optional[str] = None,
     is_published: Optional[bool] = None,
+    include_generated: bool = Query(False),
     admin: User = Depends(require_admin),
     db: Session = Depends(get_db),
 ):
@@ -274,6 +415,8 @@ def admin_list_qcms(
         query = query.filter(QCM.category == category)
     if is_published is not None:
         query = query.filter(QCM.is_published == is_published)
+    if not include_generated:
+        query = query.filter(QCM.is_generated == False)
 
     total = query.count()
     pages = max(1, (total + limit - 1) // limit)
@@ -368,6 +511,27 @@ def list_published_qcms(
     return [_qcm_to_list_response(q, cache) for q in qcms]
 
 
+@router.get("/generated/{qcm_id}", response_model=QCMPublicResponse)
+def get_generated_qcm(
+    qcm_id: int,
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    """Recuperer un QCM genere pour le passer (non publie)."""
+    qcm = db.query(QCM).options(
+        joinedload(QCM.questions).joinedload(Question.answers)
+    ).filter(
+        QCM.id == qcm_id,
+        QCM.is_generated == True,
+        QCM.created_by == current_user.id,
+    ).first()
+    if not qcm:
+        raise HTTPException(404, "QCM genere non trouve")
+
+    cache = _category_name_cache(db)
+    return _qcm_to_public_response(qcm, cache)
+
+
 @router.get("/{qcm_id}", response_model=QCMPublicResponse)
 def get_qcm_for_test(qcm_id: int, current_user: User = Depends(get_current_user), db: Session = Depends(get_db)):
     """Recuperer un QCM pour le passer (sans reponses correctes)."""
@@ -394,6 +558,78 @@ def submit_qcm(
     ).filter(QCM.id == qcm_id, QCM.is_published == True).first()
     if not qcm:
         raise HTTPException(404, "QCM non trouve")
+
+    correct_map = {}
+    for question in qcm.questions:
+        for answer in question.answers:
+            if answer.is_correct:
+                correct_map[question.id] = answer.id
+
+    total = len(qcm.questions)
+    correct = 0
+    details = []
+
+    for submitted in data.answers:
+        is_correct = correct_map.get(submitted.question_id) == submitted.answer_id
+        if is_correct:
+            correct += 1
+        details.append(
+            {
+                "question_id": submitted.question_id,
+                "answer_id": submitted.answer_id,
+                "correct_answer_id": correct_map.get(submitted.question_id),
+                "is_correct": is_correct,
+            }
+        )
+
+    score = round((correct / total) * 100, 1) if total > 0 else 0
+    passed = score >= qcm.pass_score
+
+    result = UserQCMResult(
+        user_id=current_user.id,
+        qcm_id=qcm.id,
+        score=score,
+        total_questions=total,
+        correct_answers=correct,
+        passed=passed,
+        duration_seconds=data.duration_seconds,
+        answers_detail=json.dumps(details),
+    )
+    db.add(result)
+    db.commit()
+    db.refresh(result)
+
+    return QCMResultResponse(
+        id=result.id,
+        qcm_id=qcm.id,
+        qcm_title=qcm.title,
+        score=score,
+        total_questions=total,
+        correct_answers=correct,
+        passed=passed,
+        duration_seconds=data.duration_seconds,
+        completed_at=result.completed_at,
+        details=details,
+    )
+
+
+@router.post("/generated/{qcm_id}/submit", response_model=QCMResultResponse)
+def submit_generated_qcm(
+    qcm_id: int,
+    data: SubmitQCMRequest,
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    """Soumettre un QCM genere (non publie)."""
+    qcm = db.query(QCM).options(
+        joinedload(QCM.questions).joinedload(Question.answers)
+    ).filter(
+        QCM.id == qcm_id,
+        QCM.is_generated == True,
+        QCM.created_by == current_user.id,
+    ).first()
+    if not qcm:
+        raise HTTPException(404, "QCM genere non trouve")
 
     correct_map = {}
     for question in qcm.questions:

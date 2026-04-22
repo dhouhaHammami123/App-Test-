@@ -57,6 +57,9 @@ async def ask(
             if not conv:
                 raise HTTPException(status_code=404, detail="Conversation non trouvée")
 
+            # Compter les messages AVANT insertion pour détecter la première question.
+            existing_msg_count = db.query(Message).filter(Message.conversation_id == conv.id).count()
+
             # Mettre à jour la langue de la conversation
             if not conv.language:
                 conv.language = result.get("language", "fr")
@@ -79,9 +82,8 @@ async def ask(
             )
             db.add(bot_msg)
 
-            # Auto-titre : utiliser les premiers mots de la 1ère question
-            msg_count = db.query(Message).filter(Message.conversation_id == conv.id).count()
-            if msg_count == 0:  # Première question
+            # Auto-titre : utiliser la première question réelle de la conversation.
+            if existing_msg_count == 0:
                 conv.title = request.question[:80] + ("..." if len(request.question) > 80 else "")
 
             db.commit()

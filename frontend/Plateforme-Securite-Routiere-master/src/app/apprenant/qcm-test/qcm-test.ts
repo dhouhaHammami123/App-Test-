@@ -16,6 +16,7 @@ export class QcmTest implements OnInit, OnDestroy {
   loading = true;
   error = '';
   submitting = false;
+  isGenerated = false;
 
   currentIndex = 0;
   selectedAnswers: Map<number, number> = new Map(); // question_id -> answer_id
@@ -24,6 +25,7 @@ export class QcmTest implements OnInit, OnDestroy {
   timeLeft = 0;
   timerInterval: any;
   startTime = 0;
+  isTimed = true;
 
   constructor(
     private route: ActivatedRoute,
@@ -35,7 +37,12 @@ export class QcmTest implements OnInit, OnDestroy {
 
   ngOnInit() {
     const id = Number(this.route.snapshot.paramMap.get('id'));
-    this.qcmService.getQcmForTest(id).pipe(
+    this.isGenerated = this.route.snapshot.queryParamMap.get('generated') === '1';
+    const loader = this.isGenerated
+      ? this.qcmService.getGeneratedQcmForTest(id)
+      : this.qcmService.getQcmForTest(id);
+
+    loader.pipe(
       timeout(15000),
       finalize(() => {
         this.zone.run(() => {
@@ -47,9 +54,16 @@ export class QcmTest implements OnInit, OnDestroy {
       next: (qcm) => {
         this.zone.run(() => {
           this.qcm = qcm;
-          this.timeLeft = (qcm.duration_minutes || 15) * 60;
           this.startTime = Date.now();
-          this.startTimer();
+          const minutes = qcm.duration_minutes ?? 15;
+          if (minutes <= 0) {
+            this.isTimed = false;
+            this.timeLeft = 0;
+          } else {
+            this.isTimed = true;
+            this.timeLeft = minutes * 60;
+            this.startTimer();
+          }
           this.cdr.detectChanges();
         });
       },
@@ -67,6 +81,7 @@ export class QcmTest implements OnInit, OnDestroy {
   }
 
   startTimer() {
+    if (!this.isTimed) return;
     this.timerInterval = setInterval(() => {
       this.zone.run(() => {
         this.timeLeft--;
@@ -80,12 +95,14 @@ export class QcmTest implements OnInit, OnDestroy {
   }
 
   get timerDisplay(): string {
+    if (!this.isTimed) return 'Sans limite';
     const m = Math.floor(this.timeLeft / 60);
     const s = this.timeLeft % 60;
     return `${m.toString().padStart(2, '0')}:${s.toString().padStart(2, '0')}`;
   }
 
   get timerClass(): string {
+    if (!this.isTimed) return '';
     if (this.timeLeft < 60) return 'text-danger fw-bold';
     if (this.timeLeft < 180) return 'text-warning';
     return '';
@@ -146,7 +163,11 @@ export class QcmTest implements OnInit, OnDestroy {
       }
     }
 
-    this.qcmService.submitQcm(this.qcm.id, answers, duration).pipe(
+    const submitter = this.isGenerated
+      ? this.qcmService.submitGeneratedQcm(this.qcm.id, answers, duration)
+      : this.qcmService.submitQcm(this.qcm.id, answers, duration);
+
+    submitter.pipe(
       timeout(15000),
       finalize(() => {
         this.zone.run(() => {
